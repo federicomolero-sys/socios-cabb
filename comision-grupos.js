@@ -30,7 +30,7 @@
   var tab = 'fam', FA = [], GR = null, SO = [], origen = null, sel = null; // sel: nombres elegidos, o null si no se está eligiendo
   function volver() { if (origen) { var n = origen; origen = null; abrirFicha(n, vistaAnterior); } else ir('mas'); }
   function cargar() {
-    return Promise.all([api('adminFamilias', token), api('adminGrupos', token), api('adminSocios', token)]).then(function (r) { FA = r[0]; GR = r[1]; SO = r[2]; socios = r[2]; });
+    return vivoTodos([api('adminFamilias', token), api('adminGrupos', token), api('adminSocios', token)]).then(function (r) { FA = r[0]; GR = r[1]; SO = r[2]; socios = r[2]; });
   }
   function abrir(t, pre) {
     tab = t; sel = null; origen = pre && pre.nro ? pre.nro : null;

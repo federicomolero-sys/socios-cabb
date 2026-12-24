@@ -256,4 +256,4 @@ function ponerOjitos(raiz) {
 }
 ponerOjitos();
 
-iniciar();
+document.addEventListener('DOMContentLoaded', iniciar); // cuando ya cargaron todos los archivos

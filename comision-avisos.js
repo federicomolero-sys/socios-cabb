@@ -15,7 +15,7 @@
   window.cargarAvisos = cargarAvisos = function () {
     var n = ++pedido; if (E) { E = null; barraSel(null); }
     if (!lista.querySelector('.cj-mov')) lista.innerHTML = '<div class="cargando">Cargando…</div>';
-    return Promise.all([traer('adminAvisos', ver('cobros')), traer('adminAvisosEventos', ver('cobros') || ver('eventos')), traer('adminAvisosClases', ver('clases') || ver('misclases'))]).then(function (r) {
+    return vivoTodos([traer('adminAvisos', ver('cobros')), traer('adminAvisosEventos', ver('cobros') || ver('eventos')), traer('adminAvisosClases', ver('clases') || ver('misclases'))]).then(function (r) {
       if (n !== pedido) return;
       L = (r[0] || []).map(function (a) {
         var g = { Plan: 'Planes de pago', Familia: 'Pagos de familias' }[a.tipo] || 'Cuotas';
