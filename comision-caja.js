@@ -31,7 +31,7 @@
     '.cj-ent{color:var(--ok)}.cj-sal{color:var(--mal)}.cj-pie{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:9;padding:8px 14px;background:linear-gradient(rgba(244,242,237,0),var(--crema) 30%)}.cj-pie div{max-width:612px;margin:0 auto;display:flex;gap:8px}.cj-pie button{flex:1;border:0;border-radius:12px;padding:14px 8px;color:#fff;font-weight:700;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.18)}.cj-g{background:var(--mal)}.cj-i{background:var(--ok)}' +
     '.cj-tw{overflow-x:auto}.cj-t{width:100%;border-collapse:collapse;font-size:12px;letter-spacing:-.1px}.cj-t th,.cj-t td{padding:9px 2.5px;border-bottom:1px solid var(--linea);text-align:right;white-space:nowrap}.cj-t th{font-size:11.5px;color:var(--gris)}.cj-t.p td:nth-child(2),.cj-t.p th:nth-child(2){text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:78px}@media(min-width:480px){.cj-t{font-size:14px}.cj-t th,.cj-t td{padding:9px 6px}}body.en-caja .toast{bottom:calc(140px + env(safe-area-inset-bottom))}.cj-t td:first-child,.cj-t th:first-child{text-align:left}.cj-t tr[data-mov]{cursor:pointer}.cj-t .fijo td{background:var(--crema);font-weight:600}' +
     '.cj-bar{margin:10px 0}.cj-bar .l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.cj-bar .b{height:8px;border-radius:4px;background:#ece9e1;margin-top:4px;overflow:hidden}.cj-bar .b i{display:block;height:100%;border-radius:4px}' +
-    '#cjHoja .caja{max-height:92vh;overflow-y:auto}#cjHoja h3{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin:0 0 8px}#cjHoja .x{border:0;background:var(--crema);border-radius:50%;width:36px;height:36px;font-size:17px;color:var(--gris)}' +
+    '.cj-ch button.quita{border-color:var(--mal);color:var(--mal)}' +
     '#cjMonto{font-size:30px;font-weight:700;text-align:center;padding:12px}.cj-ch{display:flex;flex-wrap:wrap;gap:6px}.cj-ch button{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:9px 13px;font-size:14px;color:var(--tinta)}.cj-ch button.on{background:var(--azul);border-color:var(--azul);color:#fff}.cj-ch input[type=date]{width:auto;padding:7px 10px;border-radius:999px;font-size:14px}' +
     '.cj-seg{display:flex;gap:6px;margin-bottom:10px}.cj-seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--linea);background:#fff;font-weight:600;color:var(--gris)}.cj-seg .on.cj-g,.cj-seg .on.cj-i{color:#fff;border-color:transparent}.cj-seg button:not(.on){background:#fff}' +
     '.cj-dat{border-top:1px solid var(--linea)}.cj-dat div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--linea);font-size:14px}.cj-dat span{color:var(--gris)}.cj-dat b{text-align:right;overflow-wrap:anywhere}.cj-cat{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--linea);font-size:14px}.cj-vac{text-align:center;color:var(--gris);padding:26px 10px}';
@@ -42,7 +42,7 @@
   mas.parentNode.insertBefore(vista, mas.nextSibling);
   VISTAS.push('vCaja');
   new MutationObserver(function () { document.body.classList.toggle('en-caja', !vista.classList.contains('oculto')); }).observe(vista, { attributes: true, attributeFilter: ['class'] });
-  var hoja = document.createElement('div'); hoja.id = 'cjHoja'; hoja.className = 'modal oculto'; hoja.innerHTML = '<div class="caja"></div>';
+  var hoja = document.createElement('div'); hoja.id = 'cjHoja'; hoja.className = 'modal hoja oculto'; hoja.innerHTML = '<div class="caja"></div>';
   document.body.insertBefore(hoja, $id('modal'));
 
   var acceso = document.createElement('div');
@@ -52,6 +52,7 @@
   var ini = $id('bRefrescar');
   if (ini) { var bi = document.createElement('button'); bi.type = 'button'; bi.className = 'btn'; bi.dataset.cjabrir = 'inicio'; bi.textContent = '💰 Abrir la caja'; ini.parentNode.insertBefore(bi, ini); }
 
+  var E = null; // movimientos elegidos, o null si no se está eligiendo
   var C = null, tab = 'mov', origen = 'mas', filtro = '', pedido = 0;
   function abrir(desde) {
     origen = desde; mostrar('vCaja');
@@ -61,6 +62,7 @@
   }
   function cargar(p) {
     var n = ++pedido;
+    if (E && p !== C.periodo) { E = null; barraSel(null); }
     if (C && p && p !== C.periodo) { var l = vista.querySelector('.cj-mes label small'); if (l) l.textContent = 'Cargando ' + mesTxt(p).toLowerCase() + '…'; }
     return api('adminCaja', token, p || '').then(function (r) { if (n !== pedido) return; C = r; pintar(); })
       .catch(function (x) { if (n !== pedido) return; if (C) { pintar(); toast(msg(x)); } else vista.innerHTML = '<button class="volver" type="button" data-cj="volver">← Volver</button><div class="error">' + e(msg(x)) + '</div>'; });
@@ -86,19 +88,36 @@
         C.inicial ? 'El saldo de la caja se lleva desde ' + e(mesTxt(C.inicial.desde).toLowerCase()) + '.' : '<button type="button" data-cj="inicial">Poner cuánta plata había</button> para ver el saldo real de la caja') + '</div></div>' +
       '<div class="cj-tabs">' + [['mov', 'Movimientos'], ['pla', 'Planilla'], ['res', 'Resumen']].map(function (t) { return '<button type="button" data-cjtab="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
       (tab === 'mov' ? htmlMov() : tab === 'pla' ? htmlPlanilla(ant) : htmlResumen()) +
-      '<div class="cj-pie"><div><button type="button" class="cj-g" data-cjnuevo="Egreso">− Gasto</button><button type="button" class="cj-i" data-cjnuevo="Ingreso">+ Ingreso</button></div></div>';
+      (E ? '' : '<div class="cj-pie"><div><button type="button" class="cj-g" data-cjnuevo="Egreso">− Gasto</button><button type="button" class="cj-i" data-cjnuevo="Ingreso">+ Ingreso</button></div></div>');
+    if (E) barraElegir();
+  }
+  function esRecibo(x) { return /^Recibo R-\d/.test(x.concepto); }
+  function elegibles() { return C.movimientos.filter(function (x) { return !esRecibo(x) && (!filtro || x.tipo === filtro); }).map(function (x) { return String(x.id); }); }
+  function dejarDeElegir() { if (!E) return; E = null; barraSel(null); pintar(); }
+  function barraElegir() {
+    barraSel({ n: E.length, uno: 'movimiento elegido', varios: 'movimientos elegidos', salir: dejarDeElegir, todos: function () { E = elegibles(); pintar(); },
+      acciones: [{ txt: '🗑️ Borrar', clase: 'peligro', fn: function () { borrarMovs(E.slice()); } }] });
+  }
+  function borrarMovs(ids) {
+    var l = ids.map(mov).filter(Boolean), uno = l.length === 1, tot = l.reduce(function (a, x) { return a + x.monto; }, 0);
+    preguntar({ borrar: true, txt: uno ? 'Vas a borrar <b>' + e(l[0].concepto) + '</b>, ' + pesos(l[0].monto) + '.' : 'Vas a borrar <b>' + l.length + ' movimientos</b> por ' + pesos(tot) + ' en total.' }).then(function () {
+      toast('Borrando…');
+      return api('adminLote', token, 'adminCajaBorrar', ids.map(function (i) { return [i]; })).then(function (r) { cerrarHoja(); E = null; barraSel(null); contarLote(r, 'movimiento borrado', 'movimientos borrados'); return cargar(C.periodo); });
+    }).catch(function (x) { toast(msg(x)); });
   }
 
   function filaMov(x) {
     var sal = x.tipo === 'Egreso';
-    return '<button type="button" class="cj-mov" data-mov="' + e(x.id) + '"><span class="i"><b>' + e(x.concepto) + '</b><span>' + [x.categoria !== x.concepto ? x.categoria : '', x.medio].filter(String).map(e).join(' · ') + '</span></span><span class="m ' + (sal ? 'cj-sal' : 'cj-ent') + '">' + (sal ? '− ' : '+ ') + pesos(x.monto) + '</span><span class="f">›</span></button>';
+    return '<button type="button" class="cj-mov" data-mov="' + e(x.id) + '"' + (E && esRecibo(x) ? ' disabled style="opacity:.45"' : '') + '>' + (E ? '<span class="tilde' + (E.indexOf(String(x.id)) >= 0 ? ' on' : '') + '"></span>' : '') + '<span class="i"><b>' + e(x.concepto) + '</b><span>' + [x.categoria !== x.concepto ? x.categoria : '', x.medio].filter(String).map(e).join(' · ') + '</span></span><span class="m ' + (sal ? 'cj-sal' : 'cj-ent') + '">' + (sal ? '− ' : '+ ') + pesos(x.monto) + '</span><span class="f">›</span></button>';
   }
   function htmlMov() {
     var l = C.movimientos.filter(function (x) { return !filtro || x.tipo === filtro; }).slice().reverse(), dia = '', h = '';
-    h += '<div class="chips" style="padding-top:0">' + [['', 'Todo'], ['Egreso', 'Gastos'], ['Ingreso', 'Ingresos']].map(function (f) { return '<button type="button" class="chip' + (filtro === f[0] ? ' on' : '') + '" data-cjfil="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="chips" style="padding-top:0">' + [['', 'Todo'], ['Egreso', 'Gastos'], ['Ingreso', 'Ingresos']].map(function (f) { return '<button type="button" class="chip' + (filtro === f[0] ? ' on' : '') + '" data-cjfil="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
+      (l.length && !E ? '<button type="button" class="link" data-cj="elegir" style="margin-left:auto;white-space:nowrap">Elegir varios</button>' : '') + '</div>';
     l.forEach(function (x) { if (x.orden !== dia) { dia = x.orden; h += '<div class="cj-dia">' + e(diaTxt(dia)) + '</div>'; } h += filaMov(x); });
     var au = filtro === 'Egreso' ? [] : automaticos();
     if (!l.length) h += '<div class="cj-vac">' + (filtro === 'Egreso' ? 'No hay gastos cargados' : filtro === 'Ingreso' ? 'No hay otros ingresos cargados' : 'No hay gastos ni ingresos cargados') + ' en ' + e(mesTxt(C.periodo).toLowerCase()) + '.<br>Usá los botones de abajo.</div>';
+    if (!E) h += '<div style="text-align:center;margin:12px 0 4px"><button type="button" class="link" data-cj="cats">🏷️ Categorías de gastos e ingresos</button></div>';
     if (au.length) h += '<div class="cj-dia">Se suma solo, con los pagos que registrás</div>' + au.map(function (x) { return '<div class="cj-mov auto"><span class="i"><b>' + x[0] + '</b></span><span class="m cj-ent">+ ' + pesos(x[1]) + '</span></div>'; }).join('');
     return h;
   }
@@ -158,8 +177,9 @@
   function refrescarForm() {
     var l = (C.categorias[F.tipo] || []).slice(); if (F.categoria && l.indexOf(F.categoria) < 0 && !F.nueva) l.push(F.categoria);
     $id('cjCatL').textContent = F.tipo === 'Egreso' ? '¿En qué se gastó?' : '¿De dónde vino?';
-    $id('cjCats').innerHTML = chips(l, F.nueva ? '' : F.categoria, 'fcat') + '<button type="button" data-fnueva="1"' + (F.nueva ? ' class="on"' : '') + '>+ Otra</button>';
-    $id('cjCatN').classList.toggle('oculto', !F.nueva);
+    $id('cjCats').innerHTML = F.quitando ? l.map(function (k) { return '<button type="button" class="quita" data-fquita="' + e(k) + '">✕ ' + e(k) + '</button>'; }).join('') + '<button type="button" class="on" data-flista="1">Listo</button>' :
+      chips(l, F.nueva ? '' : F.categoria, 'fcat') + '<button type="button" data-fnueva="1"' + (F.nueva ? ' class="on"' : '') + '>+ Otra</button>' + (l.length ? '<button type="button" data-flista="1" style="border-style:dashed;color:var(--gris)">✕ Borrar alguna</button>' : '');
+    $id('cjCatN').classList.toggle('oculto', !F.nueva || F.quitando);
     $id('cjMed').innerHTML = chips(C.medios, F.medio, 'fmed');
     var fe = $id('cjFecha').value;
     $id('cjFechas').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.ffecha === fe); });
@@ -190,19 +210,24 @@
       '<div class="fila2">' + '<button type="button" class="btn sec" data-dacc="repetir" data-id="' + e(x.id) + '" style="margin-top:8px">🔁 Repetir</button>' + (rec ? '' : '<button type="button" class="btn peligro" data-dacc="borrar" data-id="' + e(x.id) + '" style="margin-top:8px">🗑️ Borrar</button>') + '</div>' +
       '<div class="muted" style="margin-top:8px;text-align:center">"Repetir" carga uno igual con fecha de hoy. Sirve para los gastos de todos los meses.</div><div class="error" id="cjErr"></div>');
   }
-  function borrar(btn, id) {
-    if (!btn.dataset.seguro) { btn.dataset.seguro = '1'; btn.textContent = '¿Seguro? Sí, borrar'; btn.style.cssText += ';background:var(--mal);color:#fff'; return; }
-    ocupado(btn, true, 'Borrando…');
-    api('adminCajaBorrar', token, id).then(function () { cerrarHoja(); toast('Movimiento borrado'); cargar(C.periodo); }).catch(function (x) { $id('cjErr').textContent = msg(x); ocupado(btn, false); });
-  }
-
+  var K = {}; // categorías marcadas para borrar: {'Egreso|Luz': true}
   function hojaCats() {
-    abrirHoja('Categorías', '<div class="muted">Son los botones que aparecen al cargar. Si sacás una, lo ya cargado no cambia.</div>' + [['Egreso', 'Gastos'], ['Ingreso', 'Ingresos']].map(function (t) {
-      return '<h4 style="margin:14px 0 4px">' + t[1] + '</h4>' + (C.categorias[t[0]] || []).map(function (k, i) { return '<div class="cj-cat"><span>' + e(k) + '</span><button type="button" class="mini" data-csacar="' + t[0] + '" data-i="' + i + '">sacar</button></div>'; }).join('') +
+    var n = Object.keys(K).length;
+    abrirHoja('Categorías', '<div class="muted">Tocá las que quieras borrar. Lo que ya cargaste con ellas no cambia.</div>' + [['Egreso', 'Gastos'], ['Ingreso', 'Ingresos']].map(function (t) {
+      return '<h4 style="margin:16px 0 8px">' + t[1] + '</h4><div class="cj-ch">' + ((C.categorias[t[0]] || []).map(function (k) { var on = K[t[0] + '|' + k]; return '<button type="button" data-cmarca="' + e(t[0] + '|' + k) + '"' + (on ? ' style="background:var(--mal);border-color:var(--mal);color:#fff"' : '') + '>' + (on ? '✓ ' : '') + e(k) + '</button>'; }).join('') || '<span class="muted">No hay ninguna.</span>') + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:8px"><input id="cjN' + t[0] + '" maxlength="60" placeholder="Nueva (ej.: Celular)"><button type="button" class="btn sec" style="width:auto;margin:0" data-cagregar="' + t[0] + '">Agregar</button></div>';
-    }).join('') + '<div class="error" id="cjErr"></div>');
+    }).join('') + '<div class="error" id="cjErr"></div>' + (n ? '<button type="button" class="btn" id="cjCBorrar" style="margin-top:4px;background:var(--mal)">🗑️ Borrar ' + n + (n === 1 ? ' categoría' : ' categorías') + '</button>' : ''));
   }
-  function guardarCats(btn, tipo, l) { btn.disabled = true; api('adminCajaCategorias', token, tipo, l).then(function (c) { C.categorias = c; hojaCats(); }).catch(function (x) { btn.disabled = false; $id('cjErr').textContent = msg(x); }); }
+  function borrarCats(lista, despues) { // lista: [['Egreso','Luz'],…]
+    preguntar({ borrar: true, txt: 'Vas a borrar ' + (lista.length === 1 ? 'la categoría <b>' + e(lista[0][1]) + '</b>' : '<b>' + lista.length + ' categorías</b>: ' + lista.map(function (x) { return e(x[1]); }).join(', ')) + '. Los movimientos ya cargados no cambian.' }).then(function () {
+      toast('Borrando…');
+      return ['Egreso', 'Ingreso'].reduce(function (p, t) {
+        var fuera = lista.filter(function (x) { return x[0] === t; }).map(function (x) { return x[1]; }); if (!fuera.length) return p;
+        return p.then(function () { return api('adminCajaCategorias', token, t, C.categorias[t].filter(function (k) { return fuera.indexOf(k) < 0; })); }).then(function (c) { C.categorias = c; });
+      }, Promise.resolve()).then(function () { toast(lista.length === 1 ? 'Categoría borrada' : lista.length + ' categorías borradas'); despues(); });
+    }).catch(function (x) { toast(msg(x)); });
+  }
+  function guardarCats(btn, tipo, l) { btn.disabled = true; api('adminCajaCategorias', token, tipo, l).then(function (c) { C.categorias = c; hojaCats(); toast('Categoría agregada'); }).catch(function (x) { btn.disabled = false; $id('cjErr').textContent = msg(x); }); }
 
   function hojaInicial() {
     var i = C.inicial;
@@ -249,14 +274,18 @@
     else if (d.cj === 'antes') cargar(mesMas(C.periodo, -1));
     else if (d.cj === 'despues') cargar(mesMas(C.periodo, 1));
     else if (d.cj === 'inicial') hojaInicial();
-    else if (d.cj === 'cats') hojaCats();
+    else if (d.cj === 'cats') { K = {}; hojaCats(); }
+    else if (d.cj === 'elegir') { E = []; pintar(); }
     else if (d.cj === 'imprimir') imprimir();
     else if (d.cj === 'excel') excel();
-    else if (d.cjtab) { tab = d.cjtab; pintar(); }
+    else if (d.cjtab) { tab = d.cjtab; if (E) { E = null; barraSel(null); } pintar(); }
     else if (d.cjfil !== undefined) { filtro = d.cjfil; pintar(); }
     else if (d.cjir) { cargar(d.cjir); window.scrollTo(0, 0); }
     else if (d.cjnuevo) formulario({ tipo: d.cjnuevo, fecha: C.periodo === hoyIso().slice(0, 7) ? hoyIso() : finDeMes(C.periodo) });
-    else if (d.mov) { var x = mov(d.mov); if (x) detalle(x); }
+    else if (d.mov) {
+      if (E) { var i = E.indexOf(d.mov); if (i < 0) E.push(d.mov); else E.splice(i, 1); pintar(); return; }
+      var x = mov(d.mov); if (x) detalle(x);
+    }
   });
   hoja.addEventListener('input', function (ev) {
     if ($id('cjErr')) $id('cjErr').textContent = '';
@@ -269,6 +298,8 @@
     if ($id('cjErr')) $id('cjErr').textContent = '';
     if (d.cj === 'cerrar') { F = null; cerrarHoja(); }
     else if (d.fcat) { F.nueva = false; F.categoria = F.categoria === d.fcat ? '' : d.fcat; refrescarForm(); }
+    else if (d.flista) { F.quitando = !F.quitando; refrescarForm(); }
+    else if (d.fquita) borrarCats([[F.tipo, d.fquita]], function () { if (F.categoria === d.fquita) F.categoria = ''; if (!C.categorias[F.tipo].length) F.quitando = false; refrescarForm(); });
     else if (d.fnueva) { F.nueva = !F.nueva; refrescarForm(); if (F.nueva) $id('cjCatN').focus(); }
     else if (d.fmed) { F.medio = F.medio === d.fmed ? '' : d.fmed; refrescarForm(); }
     else if (d.ffecha) { $id('cjFecha').value = d.ffecha; refrescarForm(); }
@@ -277,9 +308,10 @@
     else if (t.id === 'cjOtro') guardar(t, true);
     else if (d.dacc) {
       x = mov(d.id); if (!x) { cerrarHoja(); return; }
-      if (d.dacc === 'borrar') borrar(t, d.id);
+      if (d.dacc === 'borrar') borrarMovs([d.id]);
       else formulario({ id: d.dacc === 'editar' ? x.id : null, tipo: x.tipo === 'Ingreso' ? 'Ingreso' : 'Egreso', monto: x.monto, categoria: x.categoria, concepto: x.concepto === x.categoria || (d.dacc === 'repetir' && /^Recibo R-/.test(x.concepto)) ? '' : x.concepto, medio: x.medio, fecha: d.dacc === 'editar' ? x.orden : hoyIso() });
-    } else if (d.csacar) { var l = C.categorias[d.csacar].slice(); l.splice(Number(d.i), 1); guardarCats(t, d.csacar, l); }
+    } else if (d.cmarca) { if (K[d.cmarca]) delete K[d.cmarca]; else K[d.cmarca] = true; hojaCats(); }
+    else if (t.id === 'cjCBorrar') borrarCats(Object.keys(K).map(function (k) { return [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)]; }), function () { K = {}; hojaCats(); });
     else if (d.cagregar) {
       var v = $id('cjN' + d.cagregar).value.trim(); if (!v) return;
       if (C.categorias[d.cagregar].some(function (k) { return k.toLowerCase() === v.toLowerCase(); })) { $id('cjErr').textContent = 'Esa categoría ya existe.'; return; }

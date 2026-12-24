@@ -6,7 +6,7 @@
  */
 (function () {
   var OP = null; // opciones (socios, grupos, familias…)
-  var solapa = 'familias';
+  var solapa = 'descuentos';
 
   var estilos = document.createElement('style');
   estilos.textContent =
@@ -57,7 +57,7 @@
           var s = OP.socios.filter(function (x) { return x.nro === n; })[0];
           return '<span class="sel-chip">' + esc(s ? s.nombre : 'Nº ' + n) + ' <button type="button" data-quitar="' + esc(n) + '">✕</button></span>';
         }).join('') + '</div><input class="sel-buscar" placeholder="Buscar socio por nombre o Nº"><div class="sel-res oculto"></div>';
-      } else if (est.alcance !== 'Todos') {
+      } else if (est.alcance !== 'Todos' && est.alcance !== 'Nuevos') {
         var l = lista();
         h += l.length ? '<div class="gchips">' + l.map(function (g) {
           var on = est.sel.indexOf(g) >= 0;
@@ -98,9 +98,9 @@
   /* ================= Vista ================= */
   var sec = document.createElement('section');
   sec.id = 'vGestion'; sec.className = 'oculto';
-  sec.innerHTML = '<button class="volver" data-ir="mas" type="button">‹ Volver</button><h2>Gestión de socios</h2>' +
+  sec.innerHTML = '<button class="volver" data-ir="mas" type="button">‹ Volver</button><h2>Descuentos y sanciones</h2>' +
     '<div class="gs-sol chips" id="gsSol">' +
-    '<button class="chip on" data-s="familias" type="button">Familias</button><button class="chip" data-s="descuentos" type="button">Descuentos y multas</button>' +
+    '<button class="chip on" data-s="descuentos" type="button">Descuentos y multas</button>' +
     '<button class="chip" data-s="sanciones" type="button">Sanciones</button><button class="chip" data-s="planes" type="button">Planes anuales</button></div>' +
     '<div id="gsCuerpo"></div>';
   document.querySelector('.wrap').appendChild(sec);
@@ -108,93 +108,25 @@
 
   var cardAcc = document.createElement('div');
   cardAcc.className = 'card';
-  cardAcc.innerHTML = '<h3>Gestión de socios</h3><p class="muted" style="margin:0">Grupos familiares, descuentos por un mes o más, multas, sanciones y suspensiones, y planes de pago anual o semestral.</p>' +
+  cardAcc.innerHTML = '<h3>Descuentos y sanciones</h3><p class="muted" style="margin:0">Descuentos por un mes o más, multas, sanciones y suspensiones, y planes de pago anual o semestral.</p>' +
     '<button class="btn" id="bGestion" type="button">Abrir</button>';
   var vMas = document.getElementById('vMas');
   vMas.insertBefore(cardAcc, vMas.children[1]);
-  document.getElementById('bGestion').addEventListener('click', function () { abrir('familias'); });
+  document.getElementById('bGestion').addEventListener('click', function () { abrir('descuentos'); });
 
   function abrir(s, prefill) {
+    if (s === 'familias') { window.abrirFamilias(prefill); return; }
     solapa = s;
     document.querySelectorAll('#gsSol .chip').forEach(function (x) { x.classList.toggle('on', x.dataset.s === s); });
     mostrar('vGestion'); window.scrollTo(0, 0);
     document.getElementById('gsCuerpo').innerHTML = '<div class="muted">Cargando…</div>';
-    cargarOpciones(true).then(function () { ({ familias: vFamilias, descuentos: vDescuentos, sanciones: vSanciones, planes: vPlanes })[s](prefill || {}); })
+    cargarOpciones(true).then(function () { ({ descuentos: vDescuentos, sanciones: vSanciones, planes: vPlanes })[s](prefill || {}); })
       .catch(function (e) { document.getElementById('gsCuerpo').innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
   }
   window.abrirGestion = abrir;
   document.getElementById('gsSol').addEventListener('click', function (ev) { var b = ev.target.closest('.chip'); if (b) abrir(b.dataset.s); });
   function cuerpo(h) { var c = document.getElementById('gsCuerpo'); c.innerHTML = h; return c; }
   function q(sel) { return document.querySelector('#gsCuerpo ' + sel); }
-
-  /* ================= Familias ================= */
-  function vFamilias(pre) {
-    var c = cuerpo('<div class="card"><h3>Grupos familiares</h3><div id="gfLista"><div class="muted">Cargando…</div></div></div>' +
-      '<div class="card" id="gfForm"><h3 id="gfTit">Nuevo grupo familiar</h3>' +
-      '<label>Nombre</label><input id="gfNombre" maxlength="60" placeholder="Ej.: Familia Pérez">' +
-      '<label>Integrantes</label><div id="gfInt"></div>' +
-      '<label>Responsable de pago</label><select id="gfResp"><option value="">— Sin responsable —</option></select>' +
-      '<label class="chk"><input type="checkbox" id="gfCuotas"> Paga las cuotas de toda la familia</label>' +
-      '<label class="chk"><input type="checkbox" id="gfEventos"> Paga los eventos de toda la familia</label>' +
-      '<label>Notas (opcional)</label><input id="gfNotas" maxlength="200">' +
-      '<div class="fila2"><button class="btn" id="gfGuardar" type="button">Guardar</button><button class="btn sec oculto" id="gfCancelar" type="button">Cancelar</button></div>' +
-      '<div class="error" id="gfErr"></div><p class="muted">El descuento familiar (%) se configura en Más → Grupos y descuentos.</p></div>');
-    var editando = null;
-    var selInt = selectorAlcance(q('#gfInt'), ['Socios'], { alcance: 'Socios', destinos: pre.nro ? [String(pre.nro)] : [] });
-    function actualizarResp() {
-      var v = selInt.valor(), sel = q('#gfResp'), actual = sel.value;
-      var nros = v.destinos ? v.destinos.split(', ') : [];
-      sel.innerHTML = '<option value="">— Sin responsable —</option>' + nros.map(function (n) {
-        var s = OP.socios.filter(function (x) { return x.nro === n; })[0]; return '<option value="' + esc(n) + '">' + esc(s ? s.nombre : n) + '</option>'; }).join('');
-      if (nros.indexOf(actual) >= 0) sel.value = actual;
-    }
-    q('#gfInt').addEventListener('click', function () { setTimeout(actualizarResp, 0); });
-    actualizarResp();
-    function cargar() {
-      api('adminFamilias', token).then(function (l) {
-        q('#gfLista').innerHTML = l.length ? l.map(function (f, i) {
-          return '<div class="gs-item" data-i="' + i + '"><div class="t"><div><b>' + esc(f.nombre) + '</b>' +
-            (f.pagaCuotas ? '<span class="gs-tag ok">paga cuotas</span>' : '') + (f.pagaEventos ? '<span class="gs-tag ok">paga eventos</span>' : '') +
-            '<div class="s">' + (f.responsableNombre ? 'Responsable: ' + esc(f.responsableNombre) : 'Sin responsable de pago') + '</div></div>' +
-            '<div style="text-align:right"><b>' + esc(f.deudaTxt) + '</b><div class="s">pendiente</div></div></div>' +
-            '<div class="s">' + f.integrantes.map(function (x) { return esc(x.nombre) + (x.deuda ? ' (' + esc(x.deudaTxt) + ')' : '') + (x.estado !== 'Activo' ? ' · ' + esc(x.estado) : ''); }).join(' · ') + '</div>' +
-            '<div class="ops"><button class="link gfEd" type="button">Editar</button>' + (f.deuda ? '<button class="link gfPagar" type="button">Registrar pago de todo</button>' : '') +
-            '<button class="mini gfBorrar" type="button">borrar</button></div></div>';
-        }).join('') : '<div class="muted">Todavía no hay grupos familiares.</div>';
-        q('#gfLista').onclick = function (ev) {
-          var row = ev.target.closest('.gs-item'); if (!row) return;
-          var f = l[Number(row.dataset.i)];
-          if (ev.target.classList.contains('gfEd')) {
-            editando = f.nombre;
-            q('#gfTit').textContent = 'Editar "' + f.nombre + '"'; q('#gfNombre').value = f.nombre; q('#gfNotas').value = f.notas || '';
-            selInt = selectorAlcance(q('#gfInt'), ['Socios'], { alcance: 'Socios', destinos: f.integrantes.map(function (x) { return x.nro; }) });
-            actualizarResp(); q('#gfResp').value = f.responsable; q('#gfCuotas').checked = f.pagaCuotas; q('#gfEventos').checked = f.pagaEventos;
-            q('#gfCancelar').classList.remove('oculto'); q('#gfForm').scrollIntoView({ behavior: 'smooth' });
-          } else if (ev.target.classList.contains('gfBorrar')) {
-            confirmar('¿Borrar el grupo familiar "' + f.nombre + '"? Los socios quedan sin familia (y sin descuento familiar en las cuotas próximas).', 'Borrar', function () {
-              api('adminBorrarFamilia', token, f.nombre).then(function () { toast('Grupo familiar borrado'); abrir('familias'); }).catch(function (e) { toast(msg(e)); });
-            }, 'peligro');
-          } else if (ev.target.classList.contains('gfPagar')) {
-            modal('<p><b>Registrar el pago de todo lo pendiente de ' + esc(f.nombre) + ': ' + esc(f.deudaTxt) + '</b></p><label>Medio</label><select id="gfMedio"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option></select>',
-              [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Registrar', clase: 'si', fn: function () {
-                api('adminPagoFamilia', token, f.nombre, document.getElementById('gfMedio').value, hoyIso(), '').then(function (r) { toast('Pago registrado: ' + r.cantidad + ' cuotas, ' + r.total); abrir('familias'); }).catch(function (e) { toast(msg(e)); });
-              } }]);
-          }
-        };
-      }).catch(function (e) { q('#gfLista').innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
-    }
-    q('#gfCancelar').onclick = function () { abrir('familias'); };
-    q('#gfGuardar').onclick = function () {
-      var b = this, v = selInt.valor(); q('#gfErr').textContent = '';
-      ocupado(b, true, 'Guardando…');
-      api('adminGuardarFamilia', token, { nombre: q('#gfNombre').value, integrantes: v.destinos ? v.destinos.split(', ') : [], responsable: q('#gfResp').value,
-        pagaCuotas: q('#gfCuotas').checked, pagaEventos: q('#gfEventos').checked, notas: q('#gfNotas').value }, editando)
-        .then(function () { toast('Grupo familiar guardado'); abrir('familias'); })
-        .catch(function (e) { q('#gfErr').textContent = msg(e); }).then(function () { ocupado(b, false); });
-    };
-    cargar();
-    if (pre.nro) q('#gfForm').scrollIntoView();
-  }
 
   /* ================= Descuentos y multas ================= */
   function vDescuentos(pre) {
@@ -209,7 +141,7 @@
       '<p class="muted" style="margin:6px 0 0">La multa aparece como deuda aparte junto a las cuotas y queda registrada en Sanciones.</p></div>' +
       '<label>Motivo</label><input id="gdMotivo" maxlength="80" placeholder="Ej.: Bonificación por organizar el torneo">' +
       '<button class="btn" id="gdCrear" type="button">Aplicar</button><div class="error" id="gdErr"></div></div>' +
-      '<div class="card"><h3>Descuentos temporales vigentes</h3><div id="gdLista"></div><p class="muted">Los descuentos fijos (jubilados, damas, becados…) se manejan como grupos en Más → Grupos y descuentos.</p></div>');
+      '<div class="card"><h3>Descuentos temporales vigentes</h3><div id="gdLista"></div><p class="muted">Los descuentos fijos (jubilados, damas, becados…) se manejan como grupos en Más → Familias y grupos.</p></div>');
     var sel = selectorAlcance(q('#gdAlc'), ['Socios', 'Grupos', 'Familias', 'Categorías', 'Géneros', 'Todos', 'Nuevos'], { alcance: 'Socios', destinos: pre.nro ? [String(pre.nro)] : [] });
     q('#gdDesde').value = OP.periodoActual; q('#gdHasta').value = OP.periodoActual;
     var v = new Date(); v.setDate(v.getDate() + 10); q('#gmVence').value = diaIso(v);

@@ -452,22 +452,8 @@
   };
 
   /* ================= Grupos: cargar varios socios de una vez ================= */
-  var gLista = document.getElementById('gLista');
-  if (gLista) {
-    new MutationObserver(function () {
-      gLista.querySelectorAll('.grp').forEach(function (row) {
-        if (row.querySelector('.gSoc')) return;
-        var b = document.createElement('button'); b.className = 'mini gSoc'; b.type = 'button'; b.textContent = 'socios'; b.style.color = 'var(--azul)';
-        row.insertBefore(b, row.querySelector('.gEdit'));
-      });
-    }).observe(gLista, { childList: true });
-    gLista.addEventListener('click', function (ev) {
-      if (!ev.target.classList.contains('gSoc')) return;
-      ev.stopPropagation();
-      sociosDelGrupo(ev.target.closest('.grp').dataset.g);
-    }, true);
-  }
-  function sociosDelGrupo(grupo) {
+  window.sociosDelGrupo = sociosDelGrupo;
+  function sociosDelGrupo(grupo, listo) {
     api('adminSociosDeGrupo', token, grupo).then(function (r) {
       var sel = {}; r.socios.forEach(function (s) { if (s.en) sel[s.nro] = true; });
       modal('<p><b>Socios del grupo "' + esc(r.grupo) + '"</b> <span class="muted" id="gsCuenta"></span></p>' +
@@ -479,7 +465,7 @@
         [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Guardar', clase: 'si', fn: function () {
           api('adminSociosGrupo', token, r.grupo, Object.keys(sel)).then(function (x) {
             toast('Grupo actualizado: ' + x.agregados + ' agregado' + (x.agregados === 1 ? '' : 's') + ', ' + x.quitados + ' sacado' + (x.quitados === 1 ? '' : 's'));
-            var det = document.getElementById('gDet'); if (det) { det.open = false; setTimeout(function () { det.open = true; }, 50); }
+            if (listo) listo();
           }).catch(function (e) { toast(msg(e)); });
         } }]);
       var pintar = function () {

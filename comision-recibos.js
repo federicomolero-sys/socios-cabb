@@ -56,8 +56,9 @@
       '<div class="fir"><div></div><span>Firma y aclaración</span><small>Emitido por ' + e(r.emitidoPor) + '</small></div></footer>' +
       (r.anulado ? '<div class="mot">Anulado el ' + e(r.anuladoEl) + ' por ' + e(r.anuladoPor) + ': ' + e(r.motivo) + '</div>' : '') + '</section>';
   }
-  function paginaRecibo(r, club) {
-    return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo ' + e(r.numero) + ' - ' + e(r.de) + '</title><style>' +
+  function paginaRecibo(l, club) {
+    var r = l[0];
+    return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + (l.length > 1 ? 'Recibos' : 'Recibo ' + e(r.numero) + ' - ' + e(r.de)) + '</title><style>' +
       '@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#ece9e1;color:#1d1d1b;font:15px/1.45 Georgia,"Times New Roman",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.barra{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ddd;padding:10px;text-align:center;font-family:Arial,sans-serif}.barra button{background:#1f3d2b;color:#fff;border:0;border-radius:8px;padding:11px 18px;font-size:15px}.barra label{display:inline-block;margin:6px 0 0 12px;font-size:14px}' +
       'main{max-width:186mm;margin:16px auto;padding:0 10px}.rec{position:relative;background:#fff;border:1.5px solid #1f3d2b;border-radius:6px;padding:16px 20px;min-height:122mm;display:flex;flex-direction:column}' +
@@ -67,16 +68,17 @@
       'footer{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding-top:12px}.tot{background:#f1ede4;border-radius:6px;padding:9px 16px}.tot b{display:block;font-size:23px}.tot span{font-size:13.5px;color:#555}' +
       '.fir{width:45%;text-align:center;font-size:13px}.fir div{height:44px;border-bottom:1px solid #333}.fir span,.fir small{display:block;color:#555}' +
       '.anu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 74px Arial,sans-serif;color:rgba(179,38,30,.2);transform:rotate(-18deg);pointer-events:none}.mot{margin-top:8px;font-size:13px;color:#b3261e}' +
-      '.corte{border-top:1px dashed #888;margin:7mm 0}.solo .dup,.solo .corte{display:none}' +
+      '.corte{border-top:1px dashed #888;margin:7mm 0}.par+.par{margin-top:7mm}main:not(.solo) .par+.par{break-before:page;margin-top:0}.solo .dup,.solo .corte{display:none}' +
       '@media(max-width:520px){header{flex-wrap:wrap}.club b{font-size:16px}.esc svg{height:52px}.num{width:100%;display:flex;gap:12px;align-items:baseline;text-align:left}.cuerpo label{display:block}.fir{width:50%}.tot b{font-size:19px}.rec{min-height:0;padding:14px}}' +
       '@media print{body{background:#fff}.barra{display:none}main{margin:0;padding:0;max-width:none}.rec{break-inside:avoid;min-height:124mm}}</style></head><body>' +
       '<div class="barra"><button onclick="window.print()">Imprimir o guardar en PDF</button><label><input type="checkbox" checked onchange="document.querySelector(\'main\').classList.toggle(\'solo\',!this.checked)"> con duplicado para el club</label></div>' +
-      '<main>' + hojaRecibo(r, club, 'Original') + '<div class="corte"></div>' + hojaRecibo(r, club, 'Duplicado') + '</main></body></html>';
+      '<main>' + l.map(function (x) { return '<div class="par">' + hojaRecibo(x, club, 'Original') + '<div class="corte"></div>' + hojaRecibo(x, club, 'Duplicado') + '</div>'; }).join('') + '</main></body></html>';
   }
-  function abrirRecibo(r, club) {
+  function abrirRecibo(r, club) { abrirVarios([r], club); }
+  function abrirVarios(l, club) {
     var w = window.open('', '_blank');
     if (!w) { toast('El navegador bloqueó la ventana: permití las ventanas emergentes para este sitio.'); return; }
-    w.document.open(); w.document.write(paginaRecibo(r, club)); w.document.close();
+    w.document.open(); w.document.write(paginaRecibo(l, club)); w.document.close();
   }
 
   /* ---------- Tarjeta en "Más" ---------- */
@@ -90,7 +92,7 @@
   card.innerHTML = '<details><summary style="font-weight:600;cursor:pointer">✍️ Recibos</summary><div id="reCuerpo" style="margin-top:10px"><div class="muted">Cargando…</div></div></details>';
   mas.appendChild(card);
 
-  var R = null, idActual = nuevoId();
+  var R = null, idActual = nuevoId(), E = null; // E: recibos elegidos {id: recibo}, o null
   function nroElegido() { var m = $id('reDe').value.match(/\(Nº (\d+)\)\s*$/); return m ? m[1] : ''; }
   function pintar() {
     $id('reCuerpo').innerHTML = '<div class="muted">Hacé un recibo por cualquier cobro, a un socio o a otra persona. Queda numerado y grabado en la planilla, con la fecha, el motivo y quién lo hizo. Las cuotas que registrás como pagadas ya tienen su propio comprobante.</div>' +
@@ -102,18 +104,35 @@
       '<div><label>Observaciones (opcional)</label><input id="reObs" maxlength="300"></div></div>' +
       '<label class="re-sw"><input type="checkbox" id="reCaja"><span>Anotarlo también como ingreso en la caja<small>No lo marques si es una cuota, una clase o un evento ya cobrado en el sistema: se contaría dos veces.</small></span></label>' +
       '<button class="btn" id="reEmitir" type="submit" style="margin-top:12px">Hacer el recibo</button><div class="error" id="reErr"></div></form>' +
-      '<h3 style="margin:16px 0 4px">Recibos hechos</h3><input id="reBuscar" type="search" placeholder="Buscar por nombre, número, detalle o fecha"><div id="reLista"></div>';
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px"><h3 style="margin:0">Recibos hechos</h3><button type="button" class="link" id="reElegir">Elegir varios</button></div><input id="reBuscar" type="search" placeholder="Buscar por nombre, número, detalle o fecha"><div id="reLista"></div>';
     pintarLista(); cargarSocios();
   }
   function pintarLista() {
     var l = R.lista;
     $id('reLista').innerHTML = (l.length ? l.map(function (r, i) {
+      if (E) return '<div class="re-it' + (r.anulado ? ' x' : '') + '" data-remarca="' + i + '" style="display:flex;gap:10px;align-items:center;cursor:pointer"><span class="tilde' + (E[r.id] ? ' on' : '') + '"></span><div style="flex:1;min-width:0"><div class="l"><b>' + e(r.numero) + ' · ' + e(r.de) + '</b><b>' + e(r.montoTxt) + '</b></div><div class="s">' + e(r.fecha) + ' · ' + e(r.detalle) + '</div></div></div>';
       return '<div class="re-it' + (r.anulado ? ' x' : '') + '"><div class="l"><b>' + e(r.numero) + ' · ' + e(r.de) + '</b><b>' + e(r.montoTxt) + '</b></div>' +
         '<div class="s">' + e(r.fecha) + ' · ' + e(r.detalle) + '</div><div class="s">Lo hizo ' + e(r.emitidoPor) + ' el ' + e(r.emitidoEl) + (r.enCaja ? ' · en la caja' : '') + '</div>' +
         (r.anulado ? '<div class="mot">Anulado por ' + e(r.anuladoPor) + ': ' + e(r.motivo) + '</div>' : '') +
         '<div style="margin-top:4px"><button class="mini" type="button" data-rever="' + i + '">ver e imprimir</button>' + (r.anulado ? '' : ' <button class="mini" type="button" data-reanular="' + i + '">anular</button>') + '</div></div>';
     }).join('') : '<div class="muted" style="margin-top:8px">' + (R.total ? 'Ningún recibo coincide con la búsqueda.' : 'Todavía no hay recibos.') + '</div>') +
       (R.encontrados > l.length ? '<div class="muted">Se muestran los últimos ' + l.length + ' de ' + R.encontrados + '. Buscá para encontrar uno más viejo.</div>' : '');
+  }
+  function elegidos() { return Object.keys(E).map(function (k) { return E[k]; }); }
+  function salirElegir() { if (!E) return; E = null; barraSel(null); $id('reElegir').classList.remove('oculto'); pintarLista(); }
+  function barraRec() {
+    var l = elegidos();
+    barraSel({ n: l.length, uno: 'recibo elegido', varios: 'recibos elegidos', salir: salirElegir, todos: function () { R.lista.forEach(function (r) { E[r.id] = r; }); pintarLista(); barraRec(); },
+      acciones: [{ txt: '🖨️ Imprimir', clase: 'sec', fn: function () { abrirVarios(elegidos(), R.club); } }, { txt: 'Anular', clase: 'peligro', fn: anularVarios }] });
+  }
+  function anularVarios() {
+    var l = elegidos().filter(function (r) { return !r.anulado; });
+    if (!l.length) { toast('Los que elegiste ya están anulados'); return; }
+    modal('<h3 style="margin-top:0">¿Anular ' + (l.length === 1 ? 'el recibo ' + e(l[0].numero) : l.length + ' recibos') + '?</h3><div class="muted">Quedan en la lista como anulados, y sus números no se vuelven a usar. Los que estaban en la caja se sacan de ahí.</div><label>¿Por qué los anulás?</label><input id="reMotV" maxlength="200">',
+      [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Sí, anular', clase: 'peligro', fn: function () {
+        var m = $id('reMotV').value.trim(); if (!m) { toast('Poné por qué los anulás'); return; }
+        toast('Anulando…'); api('adminLote', token, 'adminReciboAnular', l.map(function (r) { return [r.id, m]; })).then(function (x) { salirElegir(); contarLote(x, 'recibo anulado', 'recibos anulados'); return cargarLista(); }).catch(function (x) { toast(msg(x)); });
+      } }]);
   }
   function cargarSocios() {
     var poner = function (l) { if ($id('reSocios')) $id('reSocios').innerHTML = l.map(function (s) { return '<option value="' + e(s.apellido + ', ' + s.nombre + ' (Nº ' + s.nro + ')') + '">'; }).join(''); };
@@ -155,6 +174,9 @@
   });
   card.addEventListener('click', function (ev) {
     var t = ev.target; if (!t.dataset) return;
+    if (t.id === 'reElegir') { E = {}; t.classList.add('oculto'); pintarLista(); barraRec(); return; }
+    var fila = t.closest('[data-remarca]');
+    if (fila && E) { var x = R.lista[Number(fila.dataset.remarca)]; if (E[x.id]) delete E[x.id]; else E[x.id] = x; pintarLista(); barraRec(); return; }
     if (t.dataset.rever) abrirRecibo(R.lista[Number(t.dataset.rever)], R.club);
     else if (t.dataset.reanular) {
       var r = R.lista[Number(t.dataset.reanular)];
