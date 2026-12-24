@@ -45,9 +45,8 @@
   var wrap = document.querySelector('.wrap');
   var html =
     '<section id="vEventos" class="oculto">' +
-    '  <div class="fila2" style="align-items:center;margin-bottom:8px"><h2 style="margin:0">Eventos</h2>' +
-    '  <button class="btn" id="bNuevoEv" type="button" style="flex:0 0 auto;width:auto;margin:0;padding:10px 14px">＋ Nuevo</button></div>' +
-    '  <div class="pestanas" id="evSolapas"><button class="on" data-s="prox" type="button">Próximos</button><button data-s="past" type="button">Pasados</button></div>' +
+    '  <h2>Eventos</h2><div class="cj-pie"><div><button class="cl-p1" id="bNuevoEv" type="button">＋ Nuevo evento</button></div></div>' +
+    '  <div class="cj-tabs" id="evSolapas"><button class="on" data-s="prox" type="button">Próximos</button><button data-s="past" type="button">Pasados</button></div>' +
     '  <div id="evFiltros" class="oculto"><div class="filtros"><select id="evAnio"></select><select id="evMes"></select></div>' +
     '  <input id="evBuscar" type="search" placeholder="Buscar por nombre del evento" autocomplete="off" style="margin-bottom:8px">' +
     '  <div class="totales" id="evTotales"></div></div>' +
@@ -64,13 +63,14 @@
     '    <button class="btn sec" id="edEditar" type="button">Editar</button>' +
     '  </div>' +
     '  <div class="muted" id="edMails" style="margin:-4px 0 10px"></div>' +
-    '  <div class="card"><h3>Anotar a alguien</h3>' +
-    '    <div class="pestanas"><button class="on" data-p="socio" type="button">Socio</button><button data-p="externo" type="button">No socio</button></div>' +
+    '  <div class="cj-pie"><div><button class="cl-p1" id="anAbrir" type="button">＋ Anotar a alguien</button></div></div>' +
+    '  <div class="modal hoja oculto" id="anHoja"><div class="caja"><h3><span>Anotar a alguien</span><button type="button" class="x" id="anCerrar" aria-label="Cerrar">✕</button></h3>' +
+    '    <div class="cj-tabs"><button class="on" data-p="socio" type="button">Socio</button><button data-p="externo" type="button">No socio</button></div>' +
     '    <div id="anSocio"><input id="anBuscar" placeholder="Buscar socio por apellido, nombre o Nº" autocomplete="off"><div id="anRes"></div></div>' +
     '    <div id="anExterno" class="oculto"><input id="anNombre" placeholder="Nombre y apellido"><div class="fila2" style="margin-top:6px"><input id="anDni" placeholder="DNI (opcional)" inputmode="numeric"><input id="anTel" placeholder="Teléfono (opcional)" inputmode="tel"></div>' +
     '    <button class="btn" id="anExtOk" type="button">Anotar con precio de no socio</button></div>' +
-    '    <div class="error" id="anErr"></div></div>' +
-    '  <div class="card"><h3 id="edInsTit">Anotados</h3><div id="edInsLista"></div></div>' +
+    '    <div class="error" id="anErr"></div></div></div>' +
+    '  <h3 id="edInsTit" style="margin:16px 4px 8px">Anotados</h3><div id="edInsLista"></div>' +
     '  <div class="fila2"><button class="btn sec" id="edBorrador" type="button"></button><button class="btn peligro" id="edCancelar" type="button">Cancelar evento</button></div>' +
     '</section>' +
     '<section id="vEventoForm" class="oculto">' +
@@ -98,6 +98,7 @@
     '</section>';
   wrap.insertAdjacentHTML('beforeend', html);
   VISTAS.push('vEventos', 'vEvento', 'vEventoForm');
+  ['vEventos', 'vEvento'].forEach(function (v) { new MutationObserver(function () { document.body.classList.toggle('en-eventos', !!document.querySelector('#vEventos:not(.oculto),#vEvento:not(.oculto)')); }).observe(document.getElementById(v), { attributes: true, attributeFilter: ['class'] }); });
 
   var $ = function (id) { return document.getElementById(id); };
   var irOriginal = ir;
@@ -145,7 +146,7 @@
     if (solapa === 'prox') {
       lista = todos.filter(function (e) { return !e.pasado; });
       $('evcLista').innerHTML = lista.length ? lista.map(filaEvento).join('') :
-        '<div class="card muted" style="text-align:center">No hay eventos próximos. Creá uno con ＋ Nuevo.</div>';
+        '<div class="card muted" style="text-align:center">No hay eventos próximos. Creá uno con el botón de abajo.</div>';
       return;
     }
     var anio = $('evAnio').value, mes = Number($('evMes').value) || 0, q = sinAcentos($('evBuscar').value).trim();
@@ -178,7 +179,7 @@
 
   /* ---------- detalle ---------- */
   function abrir(id) {
-    mostrar('vEvento');
+    mostrar('vEvento'); $('anHoja').classList.add('oculto');
     $('edTit').textContent = 'Cargando…'; $('edSub').textContent = ''; $('edPrecio').textContent = ''; $('edInsLista').innerHTML = '';
     $('anErr').textContent = ''; $('anRes').innerHTML = ''; $('anBuscar').value = '';
     api('adminEvento', token, id).then(pintar).catch(function (e) { $('edTit').textContent = msg(e); });
@@ -197,52 +198,67 @@
     $('edBorrador').textContent = e.estado === 'Publicado' ? 'Pasar a borrador' : 'Publicar';
     $('edCancelar').classList.toggle('oculto', e.estado === 'Cancelado');
     $('edInsTit').textContent = 'Anotados (' + e.inscriptos + ')';
-    $('edInsLista').innerHTML = e.lista.length ? listaInscriptos(e) : '<div class="muted">Todavía no se anotó nadie.</div>';
+    E = null; barraSel(null); pintarInsc();
+  }
+  var E = null;   // anotados elegidos, o null
+  function estadoPago(i) {
+    return i.pago === 'Pagado' ? '<span class="estado ok">Pagó ' + esc(i.montoTxt) + '</span>' : i.pago === 'Avisado' ? '<span class="estado pend">Avisó ' + esc(i.montoTxt) + '</span>' :
+      i.pago === 'Pendiente' ? '<span class="estado mal">Debe ' + esc(i.montoTxt) + '</span>' : '';
   }
   function listaInscriptos(e) {
-    return e.lista.map(function (i) {
-      var est;
-      if (i.pago === 'Pagado') est = '<span class="estado ok">Pagó ' + esc(i.montoTxt) + '</span>';
-      else if (i.pago === 'Avisado') est = '<span class="estado pend">Avisó pago</span>';
-      else if (i.pago === 'Pendiente') est = '<span class="estado mal">Debe ' + esc(i.montoTxt) + '</span>';
-      else est = '<span class="estado ok">Sin costo</span>';
-      var ops = '';
-      if (i.pago === 'Pendiente' || i.pago === 'Avisado') {
-        ops += '<select class="iMedio"><option' + (i.medio === 'Efectivo' ? ' selected' : '') + '>Efectivo</option><option' + (i.medio === 'Transferencia' ? ' selected' : '') + '>Transferencia</option><option' + (i.medio === 'Mercado Pago' ? ' selected' : '') + '>Mercado Pago</option></select>' +
-          '<button class="si iCobrar" type="button">' + (i.pago === 'Avisado' ? 'Confirmar pago' : 'Cobrar') + '</button>';
-        if (i.pago === 'Avisado') ops += '<button class="no iRechazar" type="button">No llegó</button>';
-      }
-      ops += '<button class="no iQuitar" type="button">Quitar</button>';
-      return '<div class="insc" data-id="' + esc(i.id) + '"><div class="fila"><div class="n">' + esc(i.nombre) + '</div>' + est + '</div>' +
-        '<div class="d">' + (i.tipo === 'Socio' ? 'Socio Nº ' + esc(i.nro) : 'No socio') + (i.telefono ? ' · ' + esc(i.telefono) : '') +
-        (i.descuentos ? ' · ' + esc(i.descuentos) : '') + (i.comentario ? ' · "' + esc(i.comentario) + '"' : '') + '</div>' +
-        '<div class="ops">' + ops + '</div></div>';
+    return (E ? '' : '<div style="text-align:right;margin:-6px 4px 4px"><button type="button" class="link" data-e="elegir">Elegir varios</button></div>') + e.lista.map(function (i) {
+      return '<button type="button" class="cj-mov" data-id="' + esc(i.id) + '">' + (E ? '<span class="tilde' + (E.indexOf(i.id) >= 0 ? ' on' : '') + '"></span>' : '') +
+        '<span class="i"><b>' + esc(i.nombre) + '</b><span>' + (i.tipo === 'Socio' ? 'Socio Nº ' + esc(i.nro) : 'No socio') + (i.telefono ? ' · ' + esc(i.telefono) : '') + '</span></span>' + estadoPago(i) + (E ? '' : '<span class="f">›</span>') + '</button>';
     }).join('');
   }
+  function hoyIso() { var h = new Date(); return h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); }
+  function pintarInsc() { $('edInsLista').innerHTML = evActual.lista.length ? listaInscriptos(evActual) : '<div class="cj-vac">Todavía no se anotó nadie.</div>'; if (E) barraInsc(); }
+  function salirSel() { if (!E) return; E = null; barraSel(null); pintarInsc(); }
+  function mediosHtml(id, m) { return '<select id="' + id + '">' + ['Efectivo', 'Transferencia', 'Mercado Pago'].map(function (x) { return '<option' + (x === m ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'; }
+  function barraInsc() {
+    var sel = evActual.lista.filter(function (i) { return E.indexOf(i.id) >= 0; }), otra = function (r, a, b) { salirSel(); contarLote(r, a, b); abrir(evActual.id); }, mal = function (x) { toast(msg(x)); };
+    barraSel({ n: E.length, uno: 'persona elegida', varios: 'personas elegidas', salir: salirSel, todos: function () { E = evActual.lista.map(function (i) { return i.id; }); pintarInsc(); },
+      acciones: [{ txt: '💵 Cobrar', clase: 'verde', fn: function () {
+        var l = sel.filter(function (i) { return i.pago === 'Pendiente' || i.pago === 'Avisado'; }); if (!l.length) { toast('Los que elegiste no deben nada'); return; }
+        modal('<h3 style="margin-top:0">Cobrar a ' + l.length + (l.length === 1 ? ' persona' : ' personas') + '</h3><p>Total: <b>' + plata(l.reduce(function (t, i) { return t + i.monto; }, 0)) + '</b></p><label>¿Cómo pagaron?</label>' + mediosHtml('evM') + '<label>Fecha</label><input type="date" id="evF" value="' + hoyIso() + '">',
+          [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Registrar pagos', clase: 'verde', fn: function () {
+            var m = $('evM').value, f = $('evF').value; toast('Registrando…');
+            api('adminLote', token, 'adminPagoInscripcion', l.map(function (i) { return [i.id, m, f]; })).then(function (r) { otra(r, 'pago registrado', 'pagos registrados'); }).catch(mal);
+          } }]);
+      } }, { txt: 'Quitar', clase: 'peligro', fn: function () {
+        var pag = sel.filter(function (i) { return i.pago === 'Pagado'; }).length;
+        preguntar({ borrar: true, txt: 'Vas a quitar a <b>' + sel.length + (sel.length === 1 ? ' persona' : ' personas') + '</b> del evento.' + (pag ? ' Ojo: ' + pag + ' ya pagaron.' : ''), si: 'Sí, quitar' })
+          .then(function () { return api('adminLote', token, 'adminCancelarInscripcion', sel.map(function (i) { return [i.id]; })); }).then(function (r) { otra(r, 'persona quitada', 'personas quitadas'); }).catch(mal);
+      } }] });
+  }
+  function verInsc(i) {
+    var dato = function (a, b) { return b ? '<div><span>' + a + '</span><b>' + b + '</b></div>' : ''; }, b = function (a, t, c) { return '<button type="button" class="btn ' + c + '" data-i="' + a + '">' + t + '</button>'; };
+    var debe = i.pago === 'Pendiente' || i.pago === 'Avisado', wa = telWhatsApp(i.telefono), borra = !window.tiene || window.tiene('borrar');
+    abrirHojaC(esc(i.nombre), '<div class="cj-dat">' + dato('Es', i.tipo === 'Socio' ? 'Socio Nº ' + esc(i.nro) : 'No socio') + dato('Teléfono', i.telefono ? (wa ? '<a target="_blank" rel="noopener" href="https://wa.me/' + wa + '">' + esc(i.telefono) + '</a>' : esc(i.telefono)) : '') +
+      dato('Pago', i.pago === 'No corresponde' ? 'Sin costo' : estadoPago(i)) + dato('Medio', i.pago === 'Pagado' || i.pago === 'Avisado' ? esc(i.medio) : '') + dato('Descuentos', esc(i.descuentos)) + dato('Nota', esc(i.comentario)) + '</div>' +
+      (debe ? '<label>¿Cómo pagó?</label>' + mediosHtml('evM1', i.medio) + b('cobrar', i.pago === 'Avisado' ? 'Confirmar el pago' : 'Cobrar ' + esc(i.montoTxt), 'verde') : '') + (i.pago === 'Avisado' ? b('nollego', 'El dinero no llegó', 'sec') : '') +
+      (i.pago === 'Pagado' && borra ? b('deshacer', '↩️ Deshacer el pago', 'sec') : '') + b('quitar', 'Quitar del evento', 'peligro'), function (ev) {
+      var a = ev.target.dataset.i; if (!a) return;
+      var bien = function (t) { return function () { cerrarHojaC(); toast(t); abrir(evActual.id); }; }, mal = function (x) { ocupado(ev.target, false); toast(msg(x)); };
+      if (a === 'cobrar') { var m = $('evM1').value; ocupado(ev.target, true, 'Registrando…'); api('adminPagoInscripcion', token, i.id, m, hoyIso()).then(bien('Pago registrado')).catch(mal); }
+      else if (a === 'nollego') preguntar({ txt: 'La inscripción vuelve a quedar sin pagar y se le avisa al socio.', si: 'Sí, no llegó' }).then(function () { return api('adminRechazarPagoEvento', token, i.id); }).then(bien('Aviso rechazado')).catch(mal);
+      else if (a === 'deshacer') preguntar({ borrar: true, txt: 'La inscripción de <b>' + esc(i.nombre) + '</b> vuelve a quedar <b>sin pagar</b> y sale de la caja.', si: 'Sí, deshacer' }).then(function () { return api('adminDeshacerPagoEvento', token, i.id); }).then(bien('Pago deshecho')).catch(mal);
+      else if (a === 'quitar') preguntar({ borrar: true, txt: 'Vas a quitar a <b>' + esc(i.nombre) + '</b> del evento.' + (i.pago === 'Pagado' ? ' Ojo: ya pagó.' : ''), si: 'Sí, quitar' }).then(function () { return api('adminCancelarInscripcion', token, i.id); }).then(bien('Inscripción quitada')).catch(mal);
+    });
+  }
   $('edInsLista').addEventListener('click', function (ev) {
-    var b = ev.target.closest('button'); if (!b) return;
-    var row = ev.target.closest('.insc'), id = row.dataset.id;
-    var hecho = function (t) { toast(t); abrir(evActual.id); };
-    if (b.classList.contains('iCobrar')) {
-      var medio = row.querySelector('.iMedio').value, hoy = new Date();
-      var f = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
-      b.disabled = true;
-      api('adminPagoInscripcion', token, id, medio, f).then(function () { hecho('Pago registrado'); }).catch(function (e) { b.disabled = false; toast(msg(e)); });
-    } else if (b.classList.contains('iRechazar')) {
-      confirmar('¿El dinero no llegó? La inscripción vuelve a quedar como pendiente de pago.', 'Sí, no llegó', function () {
-        api('adminRechazarPagoEvento', token, id).then(function () { hecho('Aviso rechazado'); }).catch(function (e) { toast(msg(e)); });
-      }, 'peligro');
-    } else if (b.classList.contains('iQuitar')) {
-      confirmar('¿Quitar a esta persona del evento?', 'Quitar', function () {
-        api('adminCancelarInscripcion', token, id).then(function () { hecho('Inscripción quitada'); }).catch(function (e) { toast(msg(e)); });
-      }, 'peligro');
-    }
+    if (ev.target.dataset.e === 'elegir') { E = []; pintarInsc(); return; }
+    var row = ev.target.closest('.cj-mov'); if (!row) return; var id = row.dataset.id;
+    if (E) { var k = E.indexOf(id); if (k < 0) E.push(id); else E.splice(k, 1); pintarInsc(); return; }
+    verInsc(evActual.lista.filter(function (i) { return i.id === id; })[0]);
   });
 
   // anotar
-  document.querySelector('#vEvento .pestanas').addEventListener('click', function (ev) {
+  $('anAbrir').addEventListener('click', function () { $('anErr').textContent = ''; $('anHoja').classList.remove('oculto'); if (!$('anSocio').classList.contains('oculto')) $('anBuscar').focus(); });
+  $('anCerrar').addEventListener('click', function () { $('anHoja').classList.add('oculto'); });
+  document.querySelector('#anHoja .cj-tabs').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
-    document.querySelectorAll('#vEvento .pestanas button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('#anHoja .cj-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
     $('anSocio').classList.toggle('oculto', b.dataset.p !== 'socio');
     $('anExterno').classList.toggle('oculto', b.dataset.p !== 'externo');
   });
@@ -360,39 +376,5 @@
       .then(function () { ocupado($('efGuardar'), false); });
   });
 
-  /* ---------- avisos de pago de eventos (en la pestaña Avisos) ---------- */
-  cargarAvisos = function () {
-    $('aLista').innerHTML = '<div class="cargando">Cargando…</div>';
-    var cont = $('aListaEv');
-    if (!cont) { cont = document.createElement('div'); cont.id = 'aListaEv'; $('aLista').parentNode.appendChild(cont); }
-    cont.innerHTML = '';
-    Promise.all([api('adminAvisos', token), api('adminAvisosEventos', token)]).then(function (r) {
-      var l = r[0], le = r[1];
-      marcarAvisos(l.length + le.length);
-      $('aLista').innerHTML = l.length ? '<h3>Cuotas</h3>' + l.map(function (a) {
-        return '<div class="aviso"><b>' + esc(a.socio) + '</b> (Nº ' + esc(a.nro) + ') — ' + esc(a.fecha) + '<br>Pagó: ' + esc(a.periodo) + ' por ' + esc(a.medio) +
-          (a.comentario ? '<br><i>"' + esc(a.comentario) + '"</i>' : '') +
-          '<div class="acc"><button data-rech="' + a.fila + '">Rechazar</button><button class="si" data-ficha="' + esc(a.nro) + '">Controlar y registrar</button></div></div>';
-      }).join('') : (le.length ? '' : '<div class="card muted" style="text-align:center">No hay avisos pendientes 👌</div>');
-      cont.innerHTML = le.length ? '<h3 style="margin-top:18px">Pagos de eventos</h3>' + le.map(function (a) {
-        return '<div class="aviso"><b>' + esc(a.nombre) + '</b> — ' + esc(a.evento) + '<br>Avisó que pagó ' + esc(a.montoTxt) + ' por ' + esc(a.medio) +
-          (a.comentario ? '<br><i>"' + esc(a.comentario) + '"</i>' : '') +
-          '<div class="acc"><button data-evrech="' + esc(a.id) + '">No llegó</button><button class="si" data-evok="' + esc(a.id) + '" data-medio="' + esc(a.medio) + '">Confirmar pago</button></div></div>';
-      }).join('') : '';
-    }).catch(function (e) { $('aLista').innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
-  };
-  document.addEventListener('click', function (ev) {
-    var t = ev.target;
-    if (!t.dataset) return;
-    if (t.dataset.evok) {
-      var hoy = new Date(), f = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
-      t.disabled = true;
-      api('adminPagoInscripcion', token, t.dataset.evok, t.dataset.medio || 'Transferencia', f).then(function () { toast('Pago confirmado'); cargarAvisos(); })
-        .catch(function (e) { t.disabled = false; toast(msg(e)); });
-    } else if (t.dataset.evrech) {
-      confirmar('¿El dinero no llegó? La inscripción vuelve a quedar como pendiente de pago.', 'Sí, no llegó', function () {
-        api('adminRechazarPagoEvento', token, t.dataset.evrech).then(function () { toast('Aviso rechazado'); cargarAvisos(); }).catch(function (e) { toast(msg(e)); });
-      }, 'peligro');
-    }
-  });
+  window.abrirEvento = abrir;
 })();

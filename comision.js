@@ -428,7 +428,8 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 token = ls(LS_TOKEN);
-if (token) entrar(ls(LS_NOMBRE)); else mostrar('vLogin');
+// Lo llama comision.html cuando ya cargaron todas las pantallas
+function arrancar() { if (token) entrar(ls(LS_NOMBRE)); else mostrar('vLogin'); }
 
 /* ---------- Ojito para ver la clave ---------- */
 function ponerOjitos(raiz) {

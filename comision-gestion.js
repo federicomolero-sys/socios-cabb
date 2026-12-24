@@ -325,46 +325,7 @@
       else modal('<p><b>' + esc(f.nombre) + '</b></p><a class="btn" href="' + url + '" target="_blank" rel="noopener">Abrir PDF</a><a class="btn sec" href="' + url + '" download="' + esc(f.nombre) + '">Descargar</a>');
     }).catch(function (e) { toast(msg(e)); }).then(function () { if (btn) ocupado(btn, false); });
   }
-  window.cargarAvisos = cargarAvisos = function () {
-    $('aLista').innerHTML = '<div class="cargando">Cargando…</div>';
-    var cont = $('aListaEv');
-    if (!cont) { cont = document.createElement('div'); cont.id = 'aListaEv'; $('aLista').parentNode.appendChild(cont); }
-    cont.innerHTML = '';
-    Promise.all([api('adminAvisos', token), api('adminAvisosEventos', token)]).then(function (r) {
-      var l = r[0], le = r[1];
-      marcarAvisos(l.length + le.length);
-      var comp = function (id) { return id ? '<button class="gaComp" data-comp="' + esc(id) + '">📎 Ver comprobante</button>' : ''; };
-      $('aLista').innerHTML = l.length ? '<h3>Cuotas y planes</h3>' + l.map(function (a) {
-        var acc;
-        if (a.tipo === 'Plan') acc = '<button data-rech="' + a.fila + '">Rechazar</button>' + comp(a.comprobante) + '<button class="si gaPlan" data-fila="' + a.fila + '" data-medio="' + esc(a.medio) + '">Confirmar plan</button>';
-        else if (a.tipo === 'Familia') acc = '<button data-rech="' + a.fila + '">Rechazar</button>' + comp(a.comprobante) + '<button class="si gaFam" data-fila="' + a.fila + '" data-fam="' + esc(a.familia) + '" data-medio="' + esc(a.medio) + '">Registrar pago familiar</button>';
-        else acc = '<button data-rech="' + a.fila + '">Rechazar</button>' + comp(a.comprobante) + '<button class="si" data-ficha="' + esc(a.nro) + '">Controlar y registrar</button>';
-        return '<div class="aviso"><b>' + esc(a.socio) + '</b> (Nº ' + esc(a.nro) + ') — ' + esc(a.fecha) + (a.tipo !== 'Cuota' ? ' <span class="gs-tag av">' + esc(a.tipo.toLowerCase()) + '</span>' : '') +
-          '<br>Pagó: ' + esc(a.periodo) + ' por ' + esc(a.medio) + (a.comentario ? '<br><i>"' + esc(a.comentario) + '"</i>' : '') +
-          '<div class="acc">' + acc + '</div></div>';
-      }).join('') : (le.length ? '' : '<div class="card muted" style="text-align:center">No hay avisos pendientes 👌</div>');
-      cont.innerHTML = le.length ? '<h3 style="margin-top:18px">Pagos de eventos</h3>' + le.map(function (a) {
-        return '<div class="aviso"><b>' + esc(a.nombre) + '</b> — ' + esc(a.evento) + '<br>Avisó que pagó ' + esc(a.montoTxt) + ' por ' + esc(a.medio) +
-          (a.comentario ? '<br><i>"' + esc(a.comentario) + '"</i>' : '') +
-          '<div class="acc"><button data-evrech="' + esc(a.id) + '">No llegó</button>' + comp(a.comprobante) + '<button class="si" data-evok="' + esc(a.id) + '" data-medio="' + esc(a.medio) + '">Confirmar pago</button></div></div>';
-      }).join('') : '';
-    }).catch(function (e) { $('aLista').innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
-  };
-  document.getElementById('vAvisos').addEventListener('click', function (ev) {
-    var t = ev.target.closest('button'); if (!t) return;
-    if (t.classList.contains('gaComp')) { verComprobante(t.dataset.comp, t); return; }
-    if (t.classList.contains('gaPlan')) {
-      confirmar('¿Llegó el pago del plan? Se registran todos los meses como pagados, con el descuento del plan.', 'Confirmar', function () {
-        api('adminConfirmarPlan', token, Number(t.dataset.fila), t.dataset.medio || 'Transferencia', hoyIso())
-          .then(function (r) { toast('Plan registrado: ' + r.meses + ' meses, ' + r.total); cargarAvisos(); }).catch(function (e) { toast(msg(e)); });
-      });
-    } else if (t.classList.contains('gaFam')) {
-      confirmar('¿Llegó el pago? Se registra todo lo pendiente (cuotas y multas) de "' + t.dataset.fam + '".', 'Registrar', function () {
-        api('adminPagoFamilia', token, t.dataset.fam, t.dataset.medio || 'Transferencia', hoyIso(), '', Number(t.dataset.fila))
-          .then(function (r) { toast('Pago familiar: ' + r.cantidad + ' cuotas, ' + r.total); cargarAvisos(); }).catch(function (e) { toast(msg(e)); });
-      });
-    }
-  });
+  window.verComprobante = verComprobante;
 
   /* ================= Ficha: accesos rápidos, sanciones y descuentos vigentes ================= */
   var accesos = document.createElement('div');

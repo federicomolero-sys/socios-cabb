@@ -37,6 +37,9 @@
     '.cup-stub { position: relative; flex: none; width: 96px; border-left: 2px dashed var(--linea); background: repeating-conic-gradient(#f6f1e7 0 25%, #fffdf8 0 50%) 0 0 / 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }' +
     '.cup-stub::before, .cup-stub::after { content: ""; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--crema); } .cup-stub::before { top: -10px; } .cup-stub::after { bottom: -10px; }' +
     '.cup-stub img { width: 44px; } .cup-nro { font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--verde); } .cup-sello { font-size: 10px; font-weight: 800; color: #fff; background: var(--ok); border-radius: 999px; padding: 3px 8px; }';
+  estilos.textContent += '#vClases,#vEventos,#vEvento{padding-bottom:84px}.cl-tags{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px}.cl-tags:empty{display:none!important}.cl-tags .gs-tag{margin:0;font-style:normal}.cl-n{text-align:right;font-size:11.5px;color:var(--gris);flex:none}.cl-n b{display:block;font-size:16px;color:var(--tinta);white-space:nowrap}.cl-n.mal b{color:var(--mal)}' +
+    '.cl-acc{display:flex;justify-content:space-between;margin:-2px 4px 0}.cj-dia small{display:block;font-weight:400}.cj-pie .cl-p1{background:var(--ok)}.cj-pie .cl-p2{background:var(--azul)}#clNP{background:var(--mal);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;margin-left:4px}#clNP:empty{display:none}.cj-tabs#clSol button{font-size:13.5px;padding:9px 2px}' +
+    '.cl-cuo{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--crema);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:14px}.cl-cuo small{display:block;color:var(--gris);font-size:12px}body.en-clases .toast,body.en-eventos .toast{bottom:calc(140px + env(safe-area-inset-bottom))}#modal .caja{max-height:92vh;overflow-y:auto}';
   document.head.appendChild(estilos);
 
   function plata(n) { return '$ ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -53,9 +56,8 @@
     VISTAS.push(id);
     return s;
   }
-  seccion('vClases', 'Clases', '<div class="gs-sol chips" id="clSol">' +
-    '<button class="chip on" data-s="cursos" type="button">Cursos</button><button class="chip" data-s="pedidos" type="button">Pedidos <span id="clNP"></span></button>' +
-    '<button class="chip" data-s="alumnos" type="button">Alumnos y pagos</button><button class="chip" data-s="profes" type="button">Profesores</button></div>');
+  seccion('vClases', 'Clases', '<div class="cj-tabs" id="clSol"><button data-s="alumnos" type="button">Alumnos</button><button data-s="cursos" type="button">Cursos</button><button data-s="pedidos" type="button">Pedidos<b id="clNP"></b></button><button data-s="profes" type="button">Profesores</button></div>');
+  new MutationObserver(function () { document.body.classList.toggle('en-clases', !document.getElementById('vClases').classList.contains('oculto')); }).observe(document.getElementById('vClases'), { attributes: true, attributeFilter: ['class'] });
   seccion('vBeneficios', 'Beneficios en locales', '');
 
   var vMas = document.getElementById('vMas');
@@ -67,7 +69,7 @@
   cardB.innerHTML = '<h3>Beneficios en locales</h3><p class="muted" style="margin:0">Descuentos en comercios adheridos. Los socios al día los ven como cupones en su app.</p><button class="btn" id="bBenef" type="button">Abrir</button>';
   vMas.insertBefore(cardB, vMas.children[1]);
   vMas.insertBefore(cardC, vMas.children[1]);
-  document.getElementById('bClases').addEventListener('click', function () { abrirClases('cursos'); });
+  document.getElementById('bClases').addEventListener('click', function () { abrirClases('alumnos'); });
   document.getElementById('bBenef').addEventListener('click', abrirBeneficios);
 
   function cuerpo(id, h) { var c = document.getElementById(id + 'Cuerpo'); c.innerHTML = h; return c; }
@@ -75,61 +77,71 @@
 
   function abrirClases(s, extra) {
     solapa = s;
-    document.querySelectorAll('#clSol .chip').forEach(function (x) { x.classList.toggle('on', x.dataset.s === s); });
+    document.querySelectorAll('#clSol button').forEach(function (x) { x.classList.toggle('on', x.dataset.s === s); });
     mostrar('vClases');
-    cuerpo('vClases', '<div class="muted">Cargando…</div>');
+    E = null; var cu0 = document.getElementById('vClasesCuerpo'); cu0.onclick = null; if (!cu0.firstChild || cu0.dataset.s !== s) cuerpo('vClases', '<div class="cargando">Cargando…</div>'); cu0.dataset.s = s;
     return api('adminClases', token).then(function (d) {
       D = d;
-      document.getElementById('clNP').textContent = d.pedidos.length ? '(' + d.pedidos.length + ')' : '';
+      document.getElementById('clNP').textContent = d.pedidos.length || '';
       ({ cursos: vCursos, pedidos: vPedidos, alumnos: vAlumnos, profes: vProfes })[s](extra || {});
     }).catch(function (e) { cuerpo('vClases', '<div class="error">' + esc(msg(e)) + '</div>'); });
   }
   window.abrirClases = abrirClases;
-  document.getElementById('clSol').addEventListener('click', function (ev) { var b = ev.target.closest('.chip'); if (b) abrirClases(b.dataset.s); });
+  document.getElementById('clSol').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) abrirClases(b.dataset.s); });
 
   /* ================= Cursos ================= */
+  function cant(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+  function jefe() { return !window.tiene || window.tiene('clases'); }   // el profesor que ve solo lo suyo no cambia cursos
+  function pie(txt, fn, txt2, fn2) {
+    var p = document.createElement('div'); p.className = 'cj-pie';
+    p.innerHTML = '<div>' + (txt2 ? '<button type="button" class="cl-p2">' + txt2 + '</button>' : '') + '<button type="button" class="cl-p1">' + txt + '</button></div>';
+    p.querySelector('.cl-p1').onclick = fn; if (txt2) p.querySelector('.cl-p2').onclick = fn2;
+    document.getElementById('vClasesCuerpo').appendChild(p);
+  }
+  function filaH(id, icono, titulo, sub, der, extra) {
+    return '<button type="button" class="cj-mov' + (extra || '') + '" data-id="' + esc(id) + '">' + (icono ? '<span class="mg-ic">' + icono + '</span>' : '') + '<span class="i"><b>' + titulo + '</b>' + sub + '</span>' + (der || '') + '<span class="f">›</span></button>';
+  }
   function vCursos(pre) {
     var activos = D.cursos.filter(function (c) { return c.activo; }), inactivos = D.cursos.filter(function (c) { return !c.activo; });
     var item = function (c) {
-      return '<div class="gs-item" data-id="' + esc(c.id) + '"><div class="t"><div><b>' + esc(c.nombre) + '</b> <span class="s">con ' + esc(c.profesorNombre || '—') + '</span>' +
-        (!c.activo ? '<span class="gs-tag">inactivo</span>' : c.ofrecer ? '<span class="gs-tag ok">se ofrece</span>' : '<span class="gs-tag">no se ofrece</span>') +
-        (c.prueba && c.activo ? '<span class="gs-tag ok">prueba gratis</span>' : '') +
-        (c.pedidos ? '<span class="gs-tag av">' + c.pedidos + ' pedido' + (c.pedidos === 1 ? '' : 's') + '</span>' : '') +
-        '<div class="s">' + esc(c.horario) + (c.proxima ? ' · próxima: ' + esc(c.proxima) : c.frecuencia === 'Quincenal' ? ' · falta la fecha de la primera clase' : '') + '</div>' +
-        '<div class="s">Socios ' + esc(c.precioSocioTxt) + ' · No socios ' + esc(c.precioNoSocioTxt) + '</div></div>' +
-        '<div style="text-align:right"><b>' + c.inscriptos + (c.cupo ? '/' + c.cupo : '') + '</b><div class="s">alumnos</div></div></div>' +
-        '<div class="ops"><button class="link cuEd" type="button">Editar</button><button class="link cuAl" type="button">Alumnos</button>' +
-        (c.activo ? '<button class="link cuOf" type="button">' + (c.ofrecer ? 'Dejar de ofrecer' : 'Ofrecer a socios') + '</button>' : '') +
-        '<button class="mini cuBor" type="button">' + (c.activo ? 'quitar' : 'borrar') + '</button></div></div>';
+      return filaH(c.id, '♟️', esc(c.nombre), '<span>' + esc(c.horario) + '<br>' + esc(c.profesorNombre || 'Sin profesor') + '</span>' +
+        '<span class="cl-tags">' + (!c.activo ? '<i class="gs-tag">inactivo</i>' : c.ofrecer ? '<i class="gs-tag ok">lo ven los socios</i>' : '<i class="gs-tag">no se ofrece</i>') + (c.prueba && c.activo ? '<i class="gs-tag ok">prueba gratis</i>' : '') +
+        (c.pedidos ? '<i class="gs-tag av">' + cant(c.pedidos, 'pedido', 'pedidos') + '</i>' : '') + '</span>',
+        '<span class="cl-n"><b>' + c.inscriptos + (c.cupo ? '/' + c.cupo : '') + '</b>alumnos</span>');
     };
-    var c = cuerpo('vClases', '<div class="card"><div class="cl-head"><h3>Cursos</h3><button class="link" id="cuNuevo" type="button">+ Nuevo curso</button></div>' +
-      (activos.length ? activos.map(item).join('') : '<div class="muted">No hay cursos activos.</div>') +
-      (inactivos.length ? '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Inactivos (' + inactivos.length + ')</summary>' + inactivos.map(item).join('') + '</details>' : '') +
-      '<p class="muted">"Se ofrece" = los socios lo ven en su app y pueden pedir anotarse. Sin precio para socios no se puede ofrecer.</p></div>' +
-      '<div class="card oculto" id="cuForm"></div>');
-    c.querySelector('#cuNuevo').onclick = function () { formCurso(null); };
+    var c = cuerpo('vClases', (activos.length ? activos.map(item).join('') : '<div class="cj-vac">Todavía no hay cursos activos.</div>') +
+      (inactivos.length ? '<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;padding:6px 4px">Inactivos (' + inactivos.length + ')</summary>' + inactivos.map(item).join('') + '</details>' : ''));
+    if (jefe()) pie('＋ Nuevo curso', function () { formCurso(null); });
     c.onclick = function (ev) {
-      var row = ev.target.closest('.gs-item'); if (!row) return;
-      var cu = D.cursos.filter(function (x) { return x.id === row.dataset.id; })[0];
-      if (ev.target.classList.contains('cuEd')) formCurso(cu);
-      else if (ev.target.classList.contains('cuAl')) { filtroCurso = cu.id; abrirClases('alumnos'); }
-      else if (ev.target.classList.contains('cuOf')) {
-        api('adminOfrecerCurso', token, cu.id, !cu.ofrecer).then(function () { toast(cu.ofrecer ? 'Ya no se ofrece' : 'Ahora los socios lo ven en su app'); abrirClases('cursos'); })
-          .catch(function (e) { if (/precio/.test(msg(e))) { toast(msg(e)); formCurso(cu); } else toast(msg(e)); });
-      } else if (ev.target.classList.contains('cuBor')) {
-        confirmar('¿Quitar "' + cu.titulo + '"? Si tiene o tuvo alumnos queda inactivo (con su historial); si nunca tuvo, se borra.', 'Quitar', function () {
-          api('adminBorrarCurso', token, cu.id).then(function (r) { toast(r.desactivado ? 'Curso desactivado' : 'Curso borrado'); abrirClases('cursos'); }).catch(function (e) { toast(msg(e)); });
-        }, 'peligro');
-      }
+      var row = ev.target.closest('.cj-mov'); if (!row) return;
+      verCurso(D.cursos.filter(function (x) { return x.id === row.dataset.id; })[0]);
     };
     if (pre.nuevo) formCurso(null);
   }
+  function verCurso(cu) {
+    var dato = function (a, b) { return b ? '<div><span>' + a + '</span><b>' + esc(b) + '</b></div>' : ''; };
+    abrirHojaC(esc(cu.nombre), '<div class="cj-dat">' + dato('Profesor', cu.profesorNombre || 'Sin profesor') + dato('Horario', cu.horario) + dato('Próxima clase', cu.proxima || (cu.frecuencia === 'Quincenal' ? 'Falta la fecha de la primera clase' : '')) +
+      dato('Alumnos', cu.inscriptos + (cu.cupo ? ' de ' + cu.cupo + ' lugares' : '')) + dato('Cuota socios', cu.precioSocioTxt) + dato('Cuota no socios', cu.precioNoSocioTxt) + dato('En la app de los socios', cu.activo ? (cu.ofrecer ? 'Se ofrece' : 'No se ofrece') : 'Curso inactivo') + '</div>' +
+      '<button type="button" class="btn" data-c="al">Ver sus alumnos y pagos</button>' + (jefe() ? '<div class="fila2"><button type="button" class="btn sec" data-c="ed">✏️ Editar</button>' +
+      (cu.activo ? '<button type="button" class="btn sec" data-c="of">' + (cu.ofrecer ? 'Dejar de ofrecer' : 'Ofrecer a los socios') + '</button>' : '') + '</div>' +
+      (!window.tiene || window.tiene('borrar') ? '<button type="button" class="btn peligro" data-c="bor">🗑️ ' + (cu.activo ? 'Quitar el curso' : 'Borrar el curso') + '</button>' : '') : ''), function (ev) {
+      var a = ev.target.dataset.c; if (!a) return;
+      if (a === 'al') { filtroCurso = cu.id; cerrarHojaC(); abrirClases('alumnos'); }
+      else if (a === 'ed') formCurso(cu);
+      else if (a === 'of') {
+        api('adminOfrecerCurso', token, cu.id, !cu.ofrecer).then(function () { cerrarHojaC(); toast(cu.ofrecer ? 'Ya no se ofrece' : 'Ahora los socios lo ven en su app'); abrirClases('cursos'); })
+          .catch(function (e) { toast(msg(e)); if (/precio/.test(msg(e))) formCurso(cu); });
+      } else if (a === 'bor') {
+        preguntar({ borrar: true, txt: 'Vas a quitar <b>' + esc(cu.titulo) + '</b>. Si tiene o tuvo alumnos queda inactivo, con su historial. Si nunca tuvo, se borra.', si: 'Sí, quitar' })
+          .then(function () { return api('adminBorrarCurso', token, cu.id); }).then(function (r) { cerrarHojaC(); toast(r.desactivado ? 'Curso desactivado' : 'Curso borrado'); abrirClases('cursos'); }).catch(function (e) { toast(msg(e)); });
+      }
+    });
+  }
 
   function formCurso(cu) {
-    var f = $q('#cuForm'); f.classList.remove('oculto');
     cu = cu || { frecuencia: 'Semanal', desde: '18:00', hasta: '19:00', activo: true, ofrecer: false };
     var profes = D.profes.filter(function (p) { return p.activo || p.id === cu.profesor; });
-    f.innerHTML = '<h3>' + (cu.id ? 'Editar curso' : 'Nuevo curso') + '</h3>' +
+    var f = abrirHojaC(cu.id ? 'Editar curso' : 'Nuevo curso',
       '<div class="fila2"><div><label>Nombre / nivel</label><input id="cuNom" list="cuNoms" maxlength="60" value="' + esc(cu.nombre || '') + '" placeholder="Ej.: Intermedios"><datalist id="cuNoms"><option>Iniciales</option><option>Intermedios</option><option>Avanzados</option><option>Adultos</option><option>Infantiles</option></datalist></div>' +
       '<div><label>Profesor</label><select id="cuProf"><option value="">Elegí…</option>' + opciones(profes.map(function (p) { return { v: p.id, t: p.nombre }; }), cu.profesor) + '</select></div></div>' +
       '<div class="fila2"><div><label>Día</label><select id="cuDia"><option value="">Elegí…</option>' + opciones(D.dias, cu.dia) + '</select></div>' +
@@ -142,47 +154,41 @@
       '<label class="chk"><input type="checkbox" id="cuOf"' + (cu.ofrecer ? ' checked' : '') + '> Ofrecerlo a los socios en la app</label>' +
       '<label class="chk"><input type="checkbox" id="cuPrueba"' + (cu.prueba ? ' checked' : '') + '> Ofrece una clase de prueba gratis</label>' +
       '<label class="chk"><input type="checkbox" id="cuAct"' + (cu.activo !== false ? ' checked' : '') + '> Curso activo (si lo desactivás no se generan cuotas)</label>' +
-      '<div class="fila2"><button class="btn" id="cuGuardar" type="button">Guardar</button><button class="btn sec" id="cuCancel" type="button">Cancelar</button></div><div class="error" id="cuErr"></div>';
+      '<button class="btn verde" id="cuGuardar" type="button">Guardar</button><div class="error" id="cuErr"></div>');
     f.querySelector('#cuFrec').onchange = function () { f.querySelector('#cuIniB').classList.toggle('oculto', this.value !== 'Quincenal'); };
-    f.querySelector('#cuCancel').onclick = function () { f.classList.add('oculto'); };
     f.querySelector('#cuGuardar').onclick = function () {
       var b = this; f.querySelector('#cuErr').textContent = ''; ocupado(b, true, 'Guardando…');
       api('adminGuardarCurso', token, { id: cu.id, nombre: $q('#cuNom').value, profesor: $q('#cuProf').value, dia: $q('#cuDia').value, frecuencia: $q('#cuFrec').value,
         inicio: $q('#cuIni').value, desde: $q('#cuDesde').value, hasta: $q('#cuHasta').value, precioSocio: $q('#cuPS').value, precioNoSocio: $q('#cuPN').value,
         cupo: $q('#cuCupo').value, descripcion: $q('#cuDesc').value, ofrecer: $q('#cuOf').checked, activo: $q('#cuAct').checked, prueba: $q('#cuPrueba').checked })
-        .then(function () { toast('Curso guardado'); abrirClases('cursos'); })
+        .then(function () { cerrarHojaC(); toast('Curso guardado'); abrirClases('cursos'); })
         .catch(function (e) { f.querySelector('#cuErr').textContent = msg(e); }).then(function () { ocupado(b, false); });
     };
-    f.scrollIntoView({ behavior: 'smooth' });
   }
 
   /* ================= Pedidos y clases de prueba ================= */
   function vPedidos() {
-    var ins = D.pedidos.filter(function (p) { return p.tipo === 'Pedido'; });
-    var pru = D.pedidos.filter(function (p) { return p.tipo === 'Prueba'; }), agen = D.pedidos.filter(function (p) { return p.tipo === 'PruebaAgendada'; });
+    var de = function (t) { return D.pedidos.filter(function (p) { return p.tipo === t; }); };
     var item = function (p) {
-      var ops = p.tipo === 'Pedido' ? '<button class="link peRech" type="button">Rechazar</button><button class="link peOk" type="button"><b>Aprobar</b></button>' :
-        p.tipo === 'Prueba' ? '<button class="link peRech" type="button">Rechazar</button><button class="link peAgendar" type="button"><b>Agendar</b></button>' :
-        '<button class="link peAgendar" type="button">Cambiar fecha</button><button class="link peNo" type="button">No siguió</button><button class="link peSi" type="button"><b>Se anotó</b></button>';
-      return '<div class="gs-item" data-id="' + esc(p.id) + '"><div><b>' + esc(p.nombre) + '</b> <span class="s">' + (p.nro ? 'Nº ' + esc(p.nro) : 'no socio' + (p.telefono ? ' · ' + esc(p.telefono) : '')) + '</span>' +
-        (!p.alDia ? '<span class="gs-tag mal">debe cuota social ' + esc(p.deudaTxt) + '</span>' : '') + (p.lleno && p.tipo === 'Pedido' ? '<span class="gs-tag av">cupo lleno ' + esc(p.cupoTxt) + '</span>' : '') +
-        (p.tipo === 'PruebaAgendada' ? '<span class="gs-tag ok">prueba el ' + esc(p.fechaPrueba.slice(0, 5)) + '</span>' : '') +
-        '<div class="s">' + esc(p.curso) + ' · ' + esc(p.horario) + '</div><div class="s">Pidió el ' + esc(p.fecha) + (p.comentario ? ' · "' + esc(p.comentario) + '"' : '') + '</div></div>' +
-        '<div class="ops">' + ops + '</div></div>';
+      return filaH(p.id, p.tipo === 'Pedido' ? '✍️' : '🎁', esc(p.nombre), '<span>' + esc(p.curso) + '<br>' + (p.tipo === 'PruebaAgendada' ? 'Prueba el ' + esc(p.fechaPrueba.slice(0, 5)) : 'Pidió el ' + esc(p.fecha)) + (p.nro ? ' · socio Nº ' + esc(p.nro) : ' · no socio') + '</span>' +
+        '<span class="cl-tags">' + (!p.alDia ? '<i class="gs-tag mal">debe ' + esc(p.deudaTxt) + ' de cuota social</i>' : '') + (p.lleno && p.tipo === 'Pedido' ? '<i class="gs-tag av">cupo lleno ' + esc(p.cupoTxt) + '</i>' : '') + '</span>');
     };
-    var bloque = function (tit, l, vacio) { return '<div class="card"><h3>' + tit + '</h3>' + (l.length ? l.map(item).join('') : '<div class="muted">' + vacio + '</div>') + '</div>'; };
-    var c = cuerpo('vClases', bloque('Pedidos de inscripción', ins, 'No hay pedidos pendientes 👌') + bloque('Clases de prueba pedidas', pru, 'No hay pedidos de clase de prueba.') +
-      bloque('Clases de prueba agendadas', agen, 'No hay clases de prueba agendadas.') + '<p class="muted">Después de la clase de prueba marcá si se anotó (queda inscripto) o si no siguió. Para anotar a alguien a una prueba a mano (también no socios) usá "Anotar alumno" en Alumnos y pagos.</p>');
+    var bloque = function (tit, l) { return l.length ? '<div class="cj-dia">' + tit + '</div>' + l.map(item).join('') : ''; };
+    var c = cuerpo('vClases', bloque('Quieren anotarse', de('Pedido')) + bloque('Piden una clase de prueba', de('Prueba')) + bloque('Pruebas agendadas: ¿se anotaron?', de('PruebaAgendada')) || '<div class="cj-vac">No hay pedidos pendientes 👌</div>');
     c.onclick = function (ev) {
-      var row = ev.target.closest('.gs-item'); if (!row) return;
-      var p = D.pedidos.filter(function (x) { return x.id === row.dataset.id; })[0];
-      var luego = function () { abrirClases('pedidos'); };
-      if (ev.target.closest('.peOk')) resolverPedido(p, true, luego);
-      else if (ev.target.closest('.peRech')) resolverPedido(p, false, luego);
-      else if (ev.target.closest('.peAgendar')) agendarPrueba(p, luego);
-      else if (ev.target.closest('.peSi')) resultadoPrueba(p, true, luego);
-      else if (ev.target.closest('.peNo')) resultadoPrueba(p, false, luego);
+      var row = ev.target.closest('.cj-mov'); if (!row) return;
+      verPedido(D.pedidos.filter(function (x) { return x.id === row.dataset.id; })[0], function () { cerrarHojaC(); abrirClases('pedidos'); });
     };
+  }
+  function verPedido(p, luego) {
+    var dato = function (a, b) { return b ? '<div><span>' + a + '</span><b>' + esc(b) + '</b></div>' : ''; };
+    var b = function (a, t, cl) { return '<button type="button" class="btn ' + (cl || '') + '" data-p="' + a + '">' + t + '</button>'; };
+    abrirHojaC(esc(p.nombre), '<div class="cj-dat">' + dato('Curso', p.curso) + dato('Horario', p.horario) + dato('Pidió el', p.fecha) + dato('Clase de prueba', p.fechaPrueba) + dato('Socio', p.nro ? 'Nº ' + p.nro : 'No es socio') + dato('Teléfono', p.telefono) + dato('Cuota social', p.alDia === false ? 'Debe ' + p.deudaTxt : '') + dato('Comentario', p.comentario) + '</div>' +
+      (p.tipo === 'Pedido' ? b('si', 'Anotar en el curso', 'verde') + b('no', 'Rechazar', 'peligro') : p.tipo === 'Prueba' ? b('ag', 'Agendar la clase de prueba', 'verde') + b('no', 'Rechazar', 'peligro') :
+        b('quedo', 'Se anotó en el curso', 'verde') + '<div class="fila2">' + b('ag', 'Cambiar fecha', 'sec') + b('nosiguio', 'No siguió', 'sec') + '</div>'), function (ev) {
+      var a = ev.target.dataset.p; if (!a) return;
+      if (a === 'si' || a === 'no') resolverPedido(p, a === 'si', luego); else if (a === 'ag') agendarPrueba(p, luego); else resultadoPrueba(p, a === 'quedo', luego);
+    });
   }
   function agendarPrueba(p, luego) {
     modal('<p><b>Clase de prueba de ' + esc(p.nombre) + '</b><br><span class="muted">' + esc(p.curso) + ' · ' + esc(p.horario) + '</span></p><label>Día</label><input type="date" id="peFecha" value="' + esc(p.fechaPruebaIso || p.proximaIso || '') + '">' +
@@ -216,62 +222,113 @@
   }
 
   /* ================= Alumnos y pagos ================= */
-  var ultimaLista = null;
+  var ultimaLista = null, E = null;   // E: alumnos elegidos, o null
+  var MESN = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  function mesTxt(p) { return MESN[Number(p.slice(5, 7)) - 1] + ' ' + p.slice(0, 4); }
+  function mesMas(p, n) { var d = new Date(Number(p.slice(0, 4)), Number(p.slice(5, 7)) - 1 + n, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
   function vAlumnos() {
     if (!filtroMes) filtroMes = D.periodoActual;
-    var cursosSel = [{ v: '', t: 'Todos los cursos' }].concat(D.cursos.filter(function (c) { return c.activo || c.inscriptos; }).map(function (c) { return { v: c.id, t: c.nombre + ' — ' + (c.profesorNombre || '') + ' (' + c.dia + ')' }; }));
-    var c = cuerpo('vClases', '<div class="card"><div class="cl-controles"><select id="alCurso">' + opciones(cursosSel, filtroCurso) + '</select><input type="month" id="alMes" value="' + esc(filtroMes) + '"></div>' +
-      '<div class="cl-btns"><button class="btn" id="alAnotar" type="button">+ Anotar alumno</button><button class="btn sec" id="alImprimir" type="button">🖨 Imprimir</button><button class="btn sec" id="alGenerar" type="button">Generar cuotas del mes</button></div></div>' +
-      '<div id="alRes"><div class="muted">Cargando…</div></div>');
-    c.querySelector('#alCurso').onchange = function () { filtroCurso = this.value; cargarLista(); };
+    var cs = D.cursos.filter(function (c) { return c.activo || c.inscriptos; });
+    if (filtroCurso && !cs.some(function (c) { return c.id === filtroCurso; })) filtroCurso = '';
+    var c = cuerpo('vClases', '<div class="cj-mes"><button type="button" data-m="-1" aria-label="Mes anterior">‹</button><label><span id="alMesT"></span><small>Tocá para elegir otro mes</small><input type="month" id="alMes" aria-label="Elegir mes"></label><button type="button" data-m="1" aria-label="Mes siguiente">›</button></div>' +
+      (cs.length > 1 ? '<div class="chips" id="alCursos" style="padding-top:0;margin-bottom:10px"><button type="button" class="chip" data-cu="">Todos</button>' + cs.map(function (x) { return '<button type="button" class="chip" data-cu="' + esc(x.id) + '">' + esc(x.nombre) + (x.dia ? ' · ' + esc(x.dia.slice(0, 3)) : '') + '</button>'; }).join('') + '</div>' : '') +
+      '<div id="alRes"></div>');
+    if (D.cursos.some(function (x) { return x.activo; })) pie('＋ Anotar alumno', function () { anotar(filtroCurso); }, jefe() ? 'Generar cuotas' : '', generar);
+    c.onclick = function (ev) {
+      var t = ev.target.closest('[data-m],[data-cu],[data-al],[data-a]'); if (!t) return;
+      if (t.dataset.m) { filtroMes = mesMas(filtroMes, Number(t.dataset.m)); cargarLista(); }
+      else if (t.dataset.cu !== undefined) { filtroCurso = t.dataset.cu; cargarLista(); }
+      else if (t.dataset.a === 'imprimir') { if (ultimaLista) imprimir(ultimaLista); }
+      else if (t.dataset.a === 'elegir') { E = []; pintarAlumnos(); }
+      else if (t.dataset.al) {
+        if (E) { var i = E.indexOf(t.dataset.al); if (i < 0) E.push(t.dataset.al); else E.splice(i, 1); pintarAlumnos(); return; }
+        var a = buscarAlumno(t.dataset.al); if (a) verAlumno(a);
+      }
+    };
     c.querySelector('#alMes').onchange = function () { filtroMes = this.value || D.periodoActual; cargarLista(); };
-    c.querySelector('#alAnotar').onclick = function () { anotar(filtroCurso); };
-    c.querySelector('#alImprimir').onclick = function () { if (ultimaLista) imprimir(ultimaLista); };
-    c.querySelector('#alGenerar').onclick = function () {
-      var b = this; ocupado(b, true, 'Generando…');
-      api('adminGenerarCargosClases', token, filtroMes).then(function (r) { toast(r.creadas ? 'Se generaron ' + r.creadas + ' cuotas de ' + r.legible : 'Las cuotas de ' + r.legible + ' ya estaban generadas'); cargarLista(); })
-        .catch(function (e) { toast(msg(e)); }).then(function () { ocupado(b, false); });
-    };
-    c.querySelector('#alRes').onclick = function (ev) {
-      var row = ev.target.closest('[data-al]'); if (!row) return;
-      var a = buscarAlumno(row.dataset.al); if (!a) return;
-      if (ev.target.classList.contains('alPagar')) pagar(a);
-      else if (ev.target.classList.contains('alMas')) masAlumno(a);
-    };
     cargarLista();
+  }
+  function generar() {
+    preguntar({ txt: 'Se genera la cuota de <b>' + mesTxt(filtroMes) + '</b> a los alumnos que todavía no la tienen.', si: 'Sí, generar' }).then(function () { return api('adminGenerarCargosClases', token, filtroMes); })
+      .then(function (r) { toast(r.creadas ? 'Se generaron ' + cant(r.creadas, 'cuota', 'cuotas') + ' de ' + r.legible : 'Las cuotas de ' + r.legible + ' ya estaban generadas'); cargarLista(); }).catch(function (e) { toast(msg(e)); });
   }
   function buscarAlumno(id) {
     var r = null;
     (ultimaLista ? ultimaLista.cursos : []).forEach(function (c) { c.alumnos.forEach(function (a) { if (a.id === id) { r = a; r._curso = c; } }); });
     return r;
   }
+  var pedidoL = 0;
   function cargarLista() {
     var res = document.getElementById('alRes'); if (!res) return;
-    res.innerHTML = '<div class="muted">Cargando…</div>';
+    var n = ++pedidoL; if (E) { E = null; barraSel(null); }
+    document.getElementById('alMesT').textContent = mesTxt(filtroMes); document.getElementById('alMes').value = filtroMes;
+    document.querySelectorAll('#alCursos .chip').forEach(function (x) { x.classList.toggle('on', x.dataset.cu === filtroCurso); });
+    if (!res.firstChild) res.innerHTML = '<div class="cargando">Cargando…</div>'; else res.style.opacity = .5;
     api('adminAlumnosClases', token, filtroCurso, filtroMes).then(function (L) {
+      if (n !== pedidoL) return; res.style.opacity = '';
       if (!filtroCurso) L.cursos = L.cursos.filter(function (c) { return c.alumnos.length; });
-      ultimaLista = L;
-      var chip = function (a) {
-        if (a.mes === 'Prueba') return '<span class="gs-tag av">clase de prueba ' + esc(a.fechaPrueba.slice(0, 5)) + '</span>';
-        return a.mes === 'Pagada' ? '<span class="gs-tag ok">' + esc(L.legible.split(' ')[0]) + ' pagada</span>' : a.mes === 'Avisado' ? '<span class="gs-tag av">pago avisado</span>' :
-          a.mes === 'Pendiente' ? '<span class="gs-tag mal">' + esc(L.legible.split(' ')[0]) + ' sin pagar</span>' : '<span class="gs-tag">sin cuota este mes</span>';
-      };
-      res.innerHTML = '<div class="cl-tot"><div>Alumnos<b>' + L.totales.inscriptos + '</b></div><div>Cobrado ' + esc(L.legible) + '<b>' + esc(L.totales.cobradoTxt) + '</b></div>' +
-        '<div>Pendiente del mes<b>' + esc(L.totales.pendienteTxt) + '</b></div><div>Deuda total<b>' + esc(L.totales.deudaTxt) + '</b></div></div>' +
-        (L.porProfesor.length > 1 || !filtroCurso ? '<div class="card"><h3>Por profesor · ' + esc(L.legible) + '</h3>' + L.porProfesor.map(function (p) {
-          return '<div class="cl-al"><div>' + esc(p.profesor) + '<div class="s">' + p.alumnos + ' alumno' + (p.alumnos === 1 ? '' : 's') + '</div></div><div class="r"><b>' + esc(p.cobradoTxt) + '</b><div class="s">cobrado</div></div></div>';
-        }).join('') + '</div>' : '') +
-        L.cursos.map(function (c) {
-          return '<div class="card"><div class="cl-head"><h3>' + esc(c.titulo) + '</h3><span class="s muted">' + c.inscriptos + (c.cupo ? '/' + c.cupo : '') + ' alumnos</span></div>' +
-            '<div class="muted" style="margin:-4px 0 8px">' + esc(c.horario) + ' · cobrado ' + esc(c.cobradoTxt) + ' · pendiente ' + esc(c.pendienteTxt) + '</div>' +
-            (c.alumnos.length ? c.alumnos.map(function (a) {
-              return '<div class="cl-al" data-al="' + esc(a.id) + '"><div><b>' + esc(a.nombre) + '</b> <span class="s">' + (a.socio ? 'Nº ' + esc(a.nro) : 'no socio') + '</span>' +
-                (a.estado === 'Baja' ? '<span class="gs-tag">de baja</span>' : '') + '<div class="s">' + esc(a.precioTxt) + (a.telefono ? ' · ' + esc(a.telefono) : '') + '</div>' + chip(a) + '</div>' +
-                '<div class="r"><b' + (a.deuda ? ' style="color:var(--mal)"' : '') + '>' + esc(a.deudaTxt) + '</b><div class="s">debe</div><div class="ops">' +
-                (a.pendientes.length ? '<button class="link alPagar" type="button">Cobrar</button>' : '') + (a.estado === 'PruebaAgendada' ? '' : '<button class="link alMas" type="button">Más</button>') + '</div></div></div>';
-            }).join('') : '<div class="muted">Sin alumnos.</div>') + '</div>';
-        }).join('') + (L.cursos.length ? '' : '<div class="card muted">No hay alumnos anotados.</div>');
-    }).catch(function (e) { res.innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
+      ultimaLista = L; pintarAlumnos();
+    }).catch(function (e) { if (n !== pedidoL) return; res.style.opacity = ''; res.innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
+  }
+  function chipMes(a) {
+    return a.mes === 'Prueba' ? '<i class="gs-tag av">clase de prueba ' + esc(a.fechaPrueba.slice(0, 5)) + '</i>' : a.mes === 'Pagada' ? '<i class="gs-tag ok">pagó</i>' : a.mes === 'Avisado' ? '<i class="gs-tag av">avisó que pagó</i>' : a.mes === 'Pendiente' ? '<i class="gs-tag mal">sin pagar</i>' : '<i class="gs-tag">sin cuota este mes</i>';
+  }
+  function pintarAlumnos() {
+    var res = document.getElementById('alRes'), L = ultimaLista; if (!res || !L) return;
+    var hay = L.cursos.some(function (c) { return c.alumnos.length; });
+    res.innerHTML = '<div class="cj-saldo"><div class="t">Cobrado de ' + esc(L.legible.toLowerCase()) + '</div><div class="v">' + esc(L.totales.cobradoTxt) + '</div><div class="g"><div>Falta cobrar del mes<b>' + esc(L.totales.pendienteTxt) + '</b></div><div>Deuda total<b>' + esc(L.totales.deudaTxt) + '</b></div></div>' +
+      (L.porProfesor.length > 1 ? '<div class="a">' + L.porProfesor.map(function (p) { return esc(p.profesor) + ': ' + esc(p.cobradoTxt); }).join(' · ') + '</div>' : '') + '</div>' +
+      (hay && !E ? '<div class="cl-acc"><button type="button" class="link" data-a="imprimir">🖨️ Imprimir lista</button><button type="button" class="link" data-a="elegir">Elegir varios</button></div>' : '') +
+      L.cursos.map(function (c) {
+        return '<div class="cj-dia">' + esc(c.titulo) + ' · ' + c.inscriptos + (c.cupo ? '/' + c.cupo : '') + '<small>' + esc(c.horario) + '</small></div>' + (c.alumnos.map(function (a) {
+          return '<button type="button" class="cj-mov" data-al="' + esc(a.id) + '">' + (E ? '<span class="tilde' + (E.indexOf(a.id) >= 0 ? ' on' : '') + '"></span>' : '') + '<span class="i"><b>' + esc(a.nombre) + '</b><span>' + (a.socio ? 'Socio Nº ' + esc(a.nro) : 'No socio') + ' · ' + esc(a.precioTxt) + '</span><span class="cl-tags">' + chipMes(a) + (a.estado === 'Baja' ? '<i class="gs-tag">de baja</i>' : '') + '</span></span>' +
+            (a.deuda ? '<span class="cl-n mal"><b>' + esc(a.deudaTxt) + '</b>debe</span>' : '') + (E ? '' : '<span class="f">›</span>') + '</button>';
+        }).join('') || '<div class="muted" style="padding:4px">Sin alumnos.</div>');
+      }).join('') + (L.cursos.length ? '' : '<div class="cj-vac">No hay alumnos anotados.</div>');
+    if (E) barraAlumnos();
+  }
+  function dejarDeElegir() { if (!E) return; E = null; barraSel(null); pintarAlumnos(); }
+  function barraAlumnos() {
+    var sel = E.map(buscarAlumno).filter(Boolean);
+    barraSel({ n: E.length, uno: 'alumno elegido', varios: 'alumnos elegidos', salir: dejarDeElegir,
+      todos: function () { E = []; ultimaLista.cursos.forEach(function (c) { c.alumnos.forEach(function (a) { E.push(a.id); }); }); pintarAlumnos(); },
+      acciones: [{ txt: '💵 Cobrar', clase: 'verde', fn: function () { cobrarVarios(sel); } }, { txt: 'Dar de baja', clase: 'peligro', fn: function () { bajaVarios(sel); } }] });
+  }
+  function cobrarVarios(l) {
+    var con = l.filter(function (a) { return a.pendientes.length; });
+    if (!con.length) { toast('Los que elegiste no deben nada'); return; }
+    var suma = function (todo) { return con.reduce(function (t, a) { return t + (todo ? a.deuda : (a.pendientes.filter(function (p) { return p.periodo === filtroMes; })[0] || { monto: 0 }).monto); }, 0); };
+    var mes = suma(false);
+    modal('<h3 style="margin-top:0">Cobrar a ' + cant(con.length, 'alumno', 'alumnos') + '</h3><label class="chk"><input type="radio" name="cvQ" value="mes"' + (mes ? ' checked' : ' disabled') + '> Solo ' + mesTxt(filtroMes) + ' (' + plata(mes) + ')</label><label class="chk"><input type="radio" name="cvQ" value="todo"' + (mes ? '' : ' checked') + '> Todo lo que deben (' + plata(suma(true)) + ')</label>' +
+      '<label>¿Cómo pagaron?</label><select id="cvM">' + opciones(MEDIOS) + '</select><label>Fecha</label><input type="date" id="cvF" value="' + hoyIso() + '">',
+      [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Registrar pagos', clase: 'verde', fn: function () {
+        var todo = document.querySelector('input[name=cvQ]:checked').value === 'todo', m = document.getElementById('cvM').value, f = document.getElementById('cvF').value;
+        var args = con.map(function (a) { return a.pendientes.filter(function (p) { return todo || p.periodo === filtroMes; }).map(function (p) { return p.id; }); }).filter(function (x) { return x.length; }).map(function (ids) { return [ids, m, f]; });
+        toast('Registrando…'); api('adminLote', token, 'adminPagoClase', args).then(function (r) { dejarDeElegir(); contarLote(r, 'pago registrado', 'pagos registrados'); cargarLista(); }).catch(function (e) { toast(msg(e)); });
+      } }]);
+  }
+  function bajaVarios(l) {
+    l = l.filter(function (a) { return a.estado === 'Inscripto'; }); if (!l.length) { toast('Ya están de baja o en clase de prueba'); return; }
+    preguntar({ borrar: true, txt: 'Vas a dar de baja a <b>' + cant(l.length, 'alumno', 'alumnos') + '</b>. Lo que deben queda como deuda.', si: 'Sí, dar de baja' })
+      .then(function () { toast('Guardando…'); return api('adminLote', token, 'adminBajaAlumno', l.map(function (a) { return [a.id, false]; })); })
+      .then(function (r) { dejarDeElegir(); contarLote(r, 'alumno dado de baja', 'alumnos dados de baja'); cargarLista(); }).catch(function (e) { toast(msg(e)); });
+  }
+  function verAlumno(a) {
+    var dato = function (x, b) { return b ? '<div><span>' + x + '</span><b>' + b + '</b></div>' : ''; }, borra = !window.tiene || window.tiene('borrar');
+    var linea = function (p, txt, bot) { return '<div class="cl-cuo"><span><b>' + esc(p.legible) + '</b> · ' + esc(p.montoTxt) + '<small>' + txt + '</small></span>' + (borra ? bot : '') + '</div>'; };
+    var wa = telWhatsApp(a.telefono);
+    abrirHojaC(esc(a.nombre), '<div class="cj-dat">' + dato('Curso', esc(a._curso.titulo)) + dato('Es', a.socio ? 'Socio Nº ' + esc(a.nro) : 'No socio') + dato('Paga', esc(a.precioTxt)) + dato('Teléfono', a.telefono ? (wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">' + esc(a.telefono) + '</a>' : esc(a.telefono)) : '') + dato('Nota', esc(a.comentario)) + '</div>' +
+      (a.pendientes.length ? '<div class="cj-dia">Debe ' + esc(a.deudaTxt) + '</div>' + a.pendientes.map(function (p) { return linea(p, p.avisado ? 'Avisó que pagó' : 'Sin pagar', '<button type="button" class="mini" data-anu="' + esc(p.id) + '">anular</button>'); }).join('') : '') +
+      ((a.pagadas || []).length ? '<div class="cj-dia">Pagó</div>' + a.pagadas.map(function (p) { return linea(p, esc(p.pago), '<button type="button" class="mini" data-des="' + esc(p.id) + '">deshacer pago</button>'); }).join('') : '') +
+      (a.pendientes.length ? '<button type="button" class="btn verde" data-v="pagar">Cobrar</button>' : '') + (a.estado === 'PruebaAgendada' ? '<p class="muted">Está en clase de prueba. Cuando venga, marcá en Pedidos si se anotó.</p>' : '<div class="fila2"><button type="button" class="btn sec" data-v="ed">✏️ Editar</button>' + (a.estado === 'Inscripto' ? '<button type="button" class="btn peligro" data-v="baja">Dar de baja</button>' : '') + '</div>'), function (ev) {
+      var d = ev.target.dataset, luego = function (t) { cerrarHojaC(); toast(t); cargarLista(); }, mal = function (e) { toast(msg(e)); };
+      if (d.v === 'pagar') { cerrarHojaC(); pagar(a); }
+      else if (d.v === 'ed') { cerrarHojaC(); masAlumno(a); }
+      else if (d.v === 'baja') modal('<h3 style="margin-top:0">¿Dar de baja a ' + esc(a.nombre) + '?</h3><p>Deja de estar en ' + esc(a._curso.titulo) + ' y no se le generan más cuotas.</p>' + (a.pendientes.length && borra ? '<label class="chk"><input type="checkbox" id="bjA"> Además, perdonarle lo que debe (' + esc(a.deudaTxt) + ')</label>' : ''),
+        [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Dar de baja', clase: 'peligro', fn: function () { var q = document.getElementById('bjA'); api('adminBajaAlumno', token, a.id, !!(q && q.checked)).then(function () { luego('Alumno dado de baja'); }).catch(mal); } }]);
+      else if (d.anu) preguntar({ borrar: true, txt: 'La cuota deja de figurar como deuda de <b>' + esc(a.nombre) + '</b>.', si: 'Sí, anular' }).then(function () { return api('adminAnularCargoClase', token, d.anu); }).then(function () { luego('Cuota anulada'); }).catch(mal);
+      else if (d.des) preguntar({ borrar: true, txt: 'La cuota vuelve a quedar <b>sin pagar</b> y sale de la caja. Usalo si el pago se cargó por error.', si: 'Sí, deshacer' }).then(function () { return api('adminDeshacerPagoClase', token, [d.des]); }).then(function () { luego('Pago deshecho'); }).catch(mal);
+    });
   }
   function pagar(a) {
     modal('<p><b>Cobrar a ' + esc(a.nombre) + '</b></p>' + a.pendientes.map(function (p) {
@@ -289,15 +346,11 @@
       (a.socio ? '' : '<label>Nombre</label><input id="maNom" value="' + esc(a.nombre) + '"><div class="fila2"><div><label>Teléfono</label><input id="maTel" value="' + esc(a.telefono) + '"></div><div><label>Email</label><input id="maMail" value="' + esc(a.email) + '"></div></div>') +
       '<label>Cuota especial (vacío = la del curso; 0 = becado)</label><input id="maPre" type="number" min="0" step="100" value="' + esc(a.precio) + '">' +
       '<label>Nota</label><input id="maCom" maxlength="200" value="' + esc(a.comentario) + '">' +
-      (a.pendientes.length ? '<label>Anular una cuota</label><select id="maAnu"><option value="">— No —</option>' + opciones(a.pendientes.map(function (p) { return { v: p.id, t: p.legible + ' ' + p.montoTxt }; })) + '</select>' : '') +
-      (a.estado === 'Inscripto' ? '<label class="chk"><input type="checkbox" id="maBaja"> Darlo de baja del curso</label><label class="chk"><input type="checkbox" id="maBajaAnu"> …y anular lo que debe</label>' : ''),
+      '',
       [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Guardar', clase: 'si', fn: function () {
         var d = { precio: document.getElementById('maPre').value, comentario: document.getElementById('maCom').value };
         if (!a.socio) { d.nombre = document.getElementById('maNom').value; d.telefono = document.getElementById('maTel').value; d.email = document.getElementById('maMail').value; }
-        var anu = document.getElementById('maAnu'), baja = document.getElementById('maBaja'), bajaAnu = document.getElementById('maBajaAnu');
         var p = api('adminEditarAlumno', token, a.id, d);
-        if (anu && anu.value) p = p.then(function () { return api('adminAnularCargoClase', token, anu.value); });
-        if (baja && baja.checked) p = p.then(function () { return api('adminBajaAlumno', token, a.id, bajaAnu && bajaAnu.checked); });
         p.then(function () { toast('Guardado'); cargarLista(); }).catch(function (e) { toast(msg(e)); });
       } }]);
   }
@@ -365,91 +418,27 @@
   /* ================= Profesores ================= */
   function vProfes() {
     var act = D.profes.filter(function (p) { return p.activo; }), inact = D.profes.filter(function (p) { return !p.activo; });
-    var item = function (p) {
-      return '<div class="gs-item" data-id="' + esc(p.id) + '"><div class="t"><div><b>' + esc(p.nombre) + '</b>' + (!p.activo ? '<span class="gs-tag">inactivo</span>' : '') +
-        '<div class="s">' + [p.telefono, p.email].filter(Boolean).map(esc).join(' · ') + '</div></div><div class="s">' + p.cursos + ' curso' + (p.cursos === 1 ? '' : 's') + '</div></div>' +
-        '<div class="ops"><button class="link prEd" type="button">Editar</button>' + (p.activo ? '<button class="mini prBor" type="button">quitar</button>' : '<button class="link prAct" type="button">Reactivar</button>') + '</div></div>';
-    };
-    var c = cuerpo('vClases', '<div class="card"><h3>Profesores</h3>' + act.map(item).join('') +
-      (inact.length ? '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Inactivos (' + inact.length + ')</summary>' + inact.map(item).join('') + '</details>' : '') + '</div>' +
-      '<div class="card" id="prForm"><h3 id="prTit">Nuevo profesor</h3><label>Nombre</label><input id="prNom" maxlength="60">' +
-      '<div class="fila2"><div><label>Teléfono</label><input id="prTel" inputmode="tel"></div><div><label>Email</label><input id="prMail" type="email"></div></div>' +
-      '<label>Notas (opcional)</label><input id="prNotas" maxlength="200">' +
-      '<div class="fila2"><button class="btn" id="prGuardar" type="button">Guardar</button><button class="btn sec oculto" id="prCancel" type="button">Cancelar</button></div><div class="error" id="prErr"></div></div>');
-    var editId = null;
-    c.onclick = function (ev) {
-      var row = ev.target.closest('.gs-item'); if (!row) return;
-      var p = D.profes.filter(function (x) { return x.id === row.dataset.id; })[0];
-      if (ev.target.classList.contains('prEd')) {
-        editId = p.id; $q('#prTit').textContent = 'Editar ' + p.nombre; $q('#prNom').value = p.nombre; $q('#prTel').value = p.telefono; $q('#prMail').value = p.email; $q('#prNotas').value = p.notas;
-        $q('#prCancel').classList.remove('oculto'); $q('#prForm').scrollIntoView({ behavior: 'smooth' });
-      } else if (ev.target.classList.contains('prBor')) {
-        confirmar('¿Quitar a ' + p.nombre + '? Si tiene cursos queda inactivo; si no, se borra.', 'Quitar', function () {
-          api('adminBorrarProfesor', token, p.id).then(function (r) { toast(r.desactivado ? 'Profesor desactivado' : 'Profesor borrado'); abrirClases('profes'); }).catch(function (e) { toast(msg(e)); });
-        }, 'peligro');
-      } else if (ev.target.classList.contains('prAct')) {
-        api('adminGuardarProfesor', token, Object.assign({}, p, { activo: true })).then(function () { toast('Profesor reactivado'); abrirClases('profes'); }).catch(function (e) { toast(msg(e)); });
-      }
-    };
-    $q('#prCancel').onclick = function () { abrirClases('profes'); };
-    $q('#prGuardar').onclick = function () {
-      var b = this; $q('#prErr').textContent = ''; ocupado(b, true, 'Guardando…');
-      api('adminGuardarProfesor', token, { id: editId, nombre: $q('#prNom').value, telefono: $q('#prTel').value, email: $q('#prMail').value, notas: $q('#prNotas').value, activo: true })
-        .then(function () { toast('Profesor guardado'); abrirClases('profes'); }).catch(function (e) { $q('#prErr').textContent = msg(e); }).then(function () { ocupado(b, false); });
-    };
+    var item = function (p) { return filaH(p.id, '🧑‍🏫', esc(p.nombre), '<span>' + ([p.telefono, p.email].filter(Boolean).map(esc).join(' · ') || 'Sin datos de contacto') + '</span>', '<span class="cl-n"><b>' + p.cursos + '</b>' + (p.cursos === 1 ? 'curso' : 'cursos') + '</span>'); };
+    var c = cuerpo('vClases', (act.map(item).join('') || '<div class="cj-vac">Todavía no hay profesores.</div>') +
+      (inact.length ? '<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;padding:6px 4px">Inactivos (' + inact.length + ')</summary>' + inact.map(item).join('') + '</details>' : ''));
+    if (jefe()) pie('＋ Nuevo profesor', function () { formProfe({}); });
+    c.onclick = function (ev) { var row = ev.target.closest('.cj-mov'); if (row && jefe()) formProfe(D.profes.filter(function (x) { return x.id === row.dataset.id; })[0]); };
+  }
+  function formProfe(p) {
+    abrirHojaC(p.id ? esc(p.nombre) : 'Nuevo profesor', '<label>Nombre</label><input id="prNom" maxlength="60" value="' + esc(p.nombre || '') + '"><div class="fila2"><div><label>Teléfono</label><input id="prTel" inputmode="tel" value="' + esc(p.telefono || '') + '"></div><div><label>Mail</label><input id="prMail" type="email" value="' + esc(p.email || '') + '"></div></div>' +
+      '<label>Notas (opcional)</label><input id="prNotas" maxlength="200" value="' + esc(p.notas || '') + '"><button class="btn verde" data-r="ok" type="button">' + (p.id && !p.activo ? 'Guardar y reactivar' : 'Guardar') + '</button>' +
+      (p.id && p.activo && (!window.tiene || window.tiene('borrar')) ? '<button class="btn peligro" data-r="bor" type="button">🗑️ Quitar</button>' : '') + '<div class="error" id="prErr"></div>', function (ev) {
+      var b = ev.target, a = b.dataset.r, er = function (e) { var x = document.getElementById('prErr'); if (x) x.textContent = msg(e); };
+      if (a === 'ok') {
+        er(''); ocupado(b, true, 'Guardando…');
+        api('adminGuardarProfesor', token, { id: p.id || null, nombre: $q('#prNom').value, telefono: $q('#prTel').value, email: $q('#prMail').value, notas: $q('#prNotas').value, activo: true })
+          .then(function () { cerrarHojaC(); toast('Profesor guardado'); abrirClases('profes'); }).catch(function (e) { er(e); ocupado(b, false); });
+      } else if (a === 'bor') preguntar({ borrar: true, txt: 'Vas a quitar a <b>' + esc(p.nombre) + '</b>. Si tiene cursos queda inactivo; si no, se borra.', si: 'Sí, quitar' }).then(function () { return api('adminBorrarProfesor', token, p.id); })
+        .then(function (r) { cerrarHojaC(); toast(r.desactivado ? 'Profesor desactivado' : 'Profesor borrado'); abrirClases('profes'); }).catch(function (e) { toast(msg(e)); });
+    });
   }
 
-  /* ================= Avisos: pedidos y pagos de clases ================= */
-  // El contador de Avisos (cuotas y eventos) + los de clases. En el tablero el servidor ya los suma.
-  var sumar = false, nCl = 0, nBase = null;
-  var marcarPrev = window.marcarAvisos;
-  window.marcarAvisos = marcarAvisos = function (n) { if (sumar) { nBase = n; marcarPrev(n + nCl); } else marcarPrev(n); };
-  var tableroPrev = window.cargarTablero;
-  window.cargarTablero = cargarTablero = function () { sumar = false; return tableroPrev.apply(this, arguments); };
-  new MutationObserver(function () { if (nCl) { var v = $('aLista').querySelector('.card.muted'); if (v) v.remove(); } })
-    .observe($('aLista'), { childList: true });
-
-  var cargarPrev = window.cargarAvisos;
-  window.cargarAvisos = cargarAvisos = function () {
-    sumar = true; nCl = 0; nBase = null;
-    cargarPrev();
-    var cont = document.getElementById('aListaCl');
-    if (!cont) { cont = document.createElement('div'); cont.id = 'aListaCl'; $('aLista').parentNode.appendChild(cont); }
-    cont.innerHTML = '';
-    api('adminAvisosClases', token).then(function (r) {
-      nCl = r.pedidos.length + r.pagos.length;
-      if (nBase !== null) marcarPrev(nBase + nCl);
-      if (!nCl) return;
-      var vacio = $('aLista').querySelector('.card.muted'); if (vacio) vacio.remove();
-      cont.innerHTML = (r.pedidos.length ? '<h3 style="margin-top:18px">Clases: pedidos de inscripción y de prueba</h3>' + r.pedidos.map(function (p) {
-        var pr = p.tipo === 'Prueba';
-        return '<div class="aviso" data-pe="' + esc(p.id) + '"><b>' + esc(p.nombre) + '</b> (Nº ' + esc(p.nro) + ') — ' + esc(p.fecha) + '<br>' + (pr ? '🎁 Quiere probar una clase gratis de ' : 'Quiere anotarse en ') + esc(p.curso) + ' · ' + esc(p.horario) +
-          (p.comentario ? '<br><i>"' + esc(p.comentario) + '"</i>' : '') + '<div class="acc"><button class="clPeNo">Rechazar</button><button class="si ' + (pr ? 'clPeAg">Agendar' : 'clPeSi">Aprobar') + '</button></div></div>';
-      }).join('') : '') +
-        (r.pagos.length ? '<h3 style="margin-top:18px">Clases: pagos avisados</h3>' + r.pagos.map(function (p, i) {
-          return '<div class="aviso" data-pg="' + i + '"><b>' + esc(p.nombre) + '</b> (Nº ' + esc(p.nro) + ') — ' + esc(p.fecha) + '<br>Pagó ' + esc(p.totalTxt) + ' por ' + esc(p.medio) + ': ' + esc(p.detalle) +
-            (p.comentario ? '<br><i>"' + esc(p.comentario) + '"</i>' : '') + '<div class="acc"><button class="clPgNo">No llegó</button>' +
-            (p.comprobante ? '<button class="gaComp" data-comp="' + esc(p.comprobante) + '">📎 Ver comprobante</button>' : '') + '<button class="si clPgSi">Confirmar pago</button></div></div>';
-        }).join('') : '');
-      cont.onclick = function (ev) {
-        var b = ev.target.closest('button'); if (!b || b.classList.contains('gaComp')) return;
-        var pe = ev.target.closest('[data-pe]'), pg = ev.target.closest('[data-pg]');
-        if (pe) {
-          var p = r.pedidos.filter(function (x) { return x.id === pe.dataset.pe; })[0];
-          if (b.classList.contains('clPeAg')) agendarPrueba({ id: p.id, nombre: p.nombre, curso: p.curso, horario: p.horario, proximaIso: p.proximaIso }, cargarAvisos);
-          else resolverPedido({ id: p.id, nombre: p.nombre, curso: p.curso }, b.classList.contains('clPeSi'), cargarAvisos);
-        } else if (pg) {
-          var x = r.pagos[Number(pg.dataset.pg)];
-          if (b.classList.contains('clPgSi')) confirmar('¿Llegó el pago de ' + esc(x.totalTxt) + '?', 'Confirmar', function () {
-            api('adminPagoClase', token, x.ids, x.medio || 'Transferencia', hoyIso()).then(function () { toast('Pago de clases registrado'); cargarAvisos(); }).catch(function (e) { toast(msg(e)); });
-          });
-          else confirmar('¿No llegó el pago? Vuelve a quedar pendiente y le avisamos al socio.', 'No llegó', function () {
-            api('adminRechazarAvisoClase', token, x.ids).then(function () { toast('Aviso rechazado'); cargarAvisos(); }).catch(function (e) { toast(msg(e)); });
-          }, 'peligro');
-        }
-      };
-    }).catch(function (e) { console.warn('avisos clases', e); });
-  };
+  window._clases = { verPedido: verPedido };
 
   /* ================= Grupos: cargar varios socios de una vez ================= */
   window.sociosDelGrupo = sociosDelGrupo;

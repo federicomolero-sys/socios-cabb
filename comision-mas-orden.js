@@ -9,10 +9,10 @@
     { t: '💳 Cuotas y cobranza', d: 'Valores, vencimientos, generación de cuotas y deudas', r: [/^Cuotas$/, /Categorías y cuotas/, /Vencimiento, recargos/, /Cuota de ingreso/, /Recordatorios/, /Morosidad/, /Comprobantes de pago/] },
     { t: '👥 Socios', d: 'Grupos, descuentos, sanciones y reglas del Estatuto', r: [/Familias y grupos/, /Descuentos y sanciones/, /Estatuto: licencias/] },
     { t: '♟️ Actividades', d: 'Clases, profesores y beneficios', r: [/^Clases$/, /Beneficios en locales/] },
-    { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Caja de tesorería/, /^Recibos$/, /^Reportes$/] },
+    { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Caja de tesorería/, /^Recibos$/, /^Reportes$/, /^Estadísticas$/] },
     { t: '🗳️ Asamblea y documentos', d: 'Padrón, estatuto y ficha de inscripción', r: [/Padrón de socios/, /Documentos del Círculo/, /Ficha de inscripción/] },
     { t: '📣 Comunicación', d: 'Avisos a la app y por mail, y saludos', r: [/Mandar un aviso a los socios/, /Avisos automáticos/, /Saludo de cumpleaños/] },
-    { t: '🔐 Cuenta y seguridad', d: 'Tu clave, actividad del panel y copias', r: [/Cambiar mi clave/, /Actividad reciente/, /Copias de seguridad/] }
+    { t: '🔐 Cuenta y seguridad', d: 'Usuarios, tu clave, actividad del panel y copias', r: [/Usuarios y permisos/, /Cambiar mi clave/, /Actividad reciente/, /Copias de seguridad/] }
   ];
 
   // Ícono y una línea de ayuda para cada renglón
@@ -22,6 +22,7 @@
     [/Familias y grupos/, '👪', '', 'Quién paga por quién, y descuentos'], [/Descuentos y sanciones/, '⚖️', '', 'Bonificaciones, multas, suspensiones y planes'], [/Estatuto: licencias/, '📜', 'Reglas del Estatuto', 'Licencias, cadetes y vitalicios'],
     [/^Clases$/, '♟️', '', 'Cursos, alumnos, profesores y pagos'], [/Beneficios en locales/, '🎁', '', 'Cupones en comercios adheridos'],
     [/Caja de tesorería/, '💰', 'Caja', 'Gastos, ingresos, planilla y saldo'], [/^Recibos$/, '✍️', '', 'Hacer, imprimir y buscar recibos'], [/^Reportes$/, '📊', '', 'Bajar a Excel o PDF'],
+    [/^Estadísticas$/, '📈', '', 'Socios, cobros, clases y eventos en gráficos'], [/Usuarios y permisos/, '👑', '', 'Quién entra y qué puede hacer cada uno'],
     [/Padrón de socios/, '🗳️', 'Padrón para votar', 'Socios habilitados para la asamblea'], [/Documentos del Círculo/, '📚', 'Documentos', 'Estatuto y otros, para los socios'], [/Ficha de inscripción/, '📄', 'Ficha de inscripción', 'Textos, normas e impresión'],
     [/Mandar un aviso/, '📣', 'Mandar un aviso', 'A la app, por mail o los dos'], [/Avisos automáticos/, '⚙️', 'Avisos automáticos', 'Por dónde le llega cada uno al socio'], [/Saludo de cumpleaños/, '🎂', '', 'El mensaje que sale ese día'],
     [/Cambiar mi clave/, '🔑', '', 'Para entrar a esta app'], [/Actividad reciente/, '🕘', 'Actividad del panel', 'Quién hizo qué y cuándo'], [/Copias de seguridad/, '💾', '', 'De toda la planilla, en tu Drive']
@@ -65,15 +66,17 @@
     var cards = Array.prototype.filter.call(mas.children, function (x) { return x.classList && x.classList.contains('card'); });
     if (!cards.length) return;
     mas.querySelectorAll('.mg-tit').forEach(function (x) { x.remove(); });
+    var frag = document.createDocumentFragment();
     var asignadas = [], salir = document.getElementById('bSalir');
     var cajas = GRUPOS.map(function () { return []; }), otros = [];
     cards.forEach(function (c) {
       var t = titulo(c), gi = -1, ri = 0;
       GRUPOS.some(function (g, i) { return g.r.some(function (re, j) { if (re.test(t)) { gi = i; ri = j; return true; } return false; }); });
+      var va = !window.puedeFila || window.puedeFila(t); c.classList.toggle('oculto', !va);
+      if (!va) { if (gi >= 0) emparejar(c); frag.appendChild(c); return; }
       if (gi < 0) otros.push(c); else cajas[gi].push({ c: c, o: ri });
       asignadas.push(c);
     });
-    var frag = document.createDocumentFragment();
     function cabecera(t, d) { var h = document.createElement('div'); h.className = 'mg-tit'; h.innerHTML = t + (d ? '<small>' + d + '</small>' : ''); frag.appendChild(h); }
     GRUPOS.forEach(function (g, i) {
       if (!cajas[i].length) return;

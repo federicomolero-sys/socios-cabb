@@ -14,6 +14,7 @@
     '#barraSel .a{display:flex;gap:8px}#barraSel .a .btn{margin:0;padding:12px 6px;font-size:14.5px}' +
     '.tilde{width:24px;height:24px;border-radius:50%;border:2px solid #c9c5ba;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#fff;background:#fff}.tilde.on{background:var(--ok);border-color:var(--ok)}.tilde.on::after{content:"✓"}';
   css.textContent += 'body:has(#barraSel:not(.oculto)) .toast,body:has(#vGrupos:not(.oculto)) .toast{bottom:calc(150px + env(safe-area-inset-bottom))}';
+  css.textContent += 'body:has(#barraSel:not(.oculto)) .cj-pie{display:none}.cj-dat a{color:var(--azul2)}';
   document.head.appendChild(css);
 
   /* ---------- ¿Estás seguro? ---------- */
@@ -66,6 +67,22 @@
     return window.preguntar({ txt: p, si: accion === 'adminResolverAviso' ? 'Sí, rechazar' : '' }).then(function () { return apiPrev.apply(null, args); });
   };
 
+  /* ---------- Hoja que sube desde abajo, para ver o editar una cosa ---------- */
+  var hoja = document.createElement('div'); hoja.id = 'hcHoja'; hoja.className = 'modal hoja oculto'; hoja.innerHTML = '<div class="caja"></div>';
+  document.body.insertBefore(hoja, document.getElementById('modal'));
+  var enHoja = null;
+  window.abrirHojaC = function (tit, html, alTocar) {
+    var c = hoja.firstChild; enHoja = alTocar || null;
+    c.innerHTML = '<h3><span>' + tit + '</span><button type="button" class="x" data-hc="cerrar" aria-label="Cerrar">✕</button></h3>' + html;
+    hoja.classList.remove('oculto'); c.scrollTop = 0; return c;
+  };
+  window.cerrarHojaC = function () { hoja.classList.add('oculto'); enHoja = null; };
+  hoja.addEventListener('click', function (ev) {
+    // tocar afuera cierra, salvo que haya un formulario
+    if (ev.target === hoja) { if (!hoja.querySelector('input:not([type=checkbox]):not([type=radio]),textarea')) cerrarHojaC(); return; }
+    if (ev.target.dataset.hc === 'cerrar') cerrarHojaC(); else if (enHoja) enHoja(ev);
+  });
+
   /* ---------- Barra para varios a la vez ---------- */
   var barra = document.createElement('div'); barra.id = 'barraSel'; barra.className = 'oculto'; barra.innerHTML = '<div></div>'; document.body.appendChild(barra);
   var acc = [], fin = null;
@@ -83,7 +100,7 @@
   });
   // Al cambiar de pantalla se sale de la selección
   var mostrarPrev = window.mostrar;
-  window.mostrar = function (v) { if (fin) fin(); return mostrarPrev.apply(this, arguments); };
+  window.mostrar = function (v) { if (fin) fin(); cerrarHojaC(); return mostrarPrev.apply(this, arguments); };
   window.contarLote = function (r, uno, varios) {
     toast(r.hechos + ' ' + (r.hechos === 1 ? uno : varios) + (r.errores.length ? ' · ' + r.errores.length + ' no se pudieron: ' + r.errores[0] : ''));
   };
