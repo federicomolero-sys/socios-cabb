@@ -1,5 +1,5 @@
 /* Comisión CABB — Tesorería: comprobantes de pago, padrón de socios habilitados (art. 33),
- * morosidad con avisos escalonados (art. 12), caja de tesorería y copias de seguridad.
+ * morosidad con avisos escalonados (art. 12) y copias de seguridad. La caja está en comision-caja.js.
  */
 (function () {
   function e(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
@@ -202,117 +202,6 @@
     else if (t.dataset && t.dataset.mcarta) {
       var w = ventana('la carta'); if (!w) return;
       api('adminCartaIntimacion', token, t.dataset.mcarta).then(function (r) { escribir(w, r.html); }).catch(function (x) { w.close(); toast(msg(x)); });
-    }
-  });
-
-  /* ================= Caja ================= */
-  var cCaja = tarjeta('tsCaja', '💰 Caja de tesorería');
-  var CJ = null, tipoMov = 'Egreso', catAbierto = false, editMov = null;
-  function guardarCats(tipo, lista) {
-    return api('adminCajaCategorias', token, tipo, lista).then(function (cats) { CJ.categorias = cats; catAbierto = true; pintarCaja(); })
-      .catch(function (x) { toast(msg(x)); });
-  }
-  function pintarCaja() {
-    var r = CJ, a = r.auto;
-    var opts = (r.categorias[tipoMov] || []).map(function (k) { return '<option>' + e(k) + '</option>'; }).join('');
-    cuerpo(cCaja, '<div class="fila2"><div><label>Mes</label><input id="tsCMes" type="month" value="' + e(r.periodo) + '"></div><div></div></div>' +
-      '<div class="ts-res"><div><small>Ingresos</small><b class="ts-pos">' + pesos(r.ingresos) + '</b></div><div><small>Egresos</small><b class="ts-neg">' + pesos(r.egresos) + '</b></div>' +
-      '<div><small>Saldo del mes</small><b class="' + (r.saldo < 0 ? 'ts-neg' : 'ts-pos') + '">' + pesos(r.saldo) + '</b></div></div>' +
-      '<div class="ts-it"><div>Cuotas cobradas<div class="s">registradas en el sistema</div></div><div class="m">' + pesos(a.cuotas) + '</div></div>' +
-      (a.ingreso ? '<div class="ts-it"><div>Cuotas de ingreso<div class="s">socios nuevos</div></div><div class="m">' + pesos(a.ingreso) + '</div></div>' : '') +
-      (a.multas ? '<div class="ts-it"><div>Multas cobradas</div><div class="m">' + pesos(a.multas) + '</div></div>' : '') +
-      (a.eventos ? '<div class="ts-it"><div>Inscripciones a eventos</div><div class="m">' + pesos(a.eventos) + '</div></div>' : '') +
-      (a.clases ? '<div class="ts-it"><div>Clases</div><div class="m">' + pesos(a.clases) + '</div></div>' : '') +
-      r.porCategoria.map(function (x) { return '<div class="ts-it"><div>' + e(x.categoria) + '<div class="s">' + (x.tipo === 'Ingreso' ? 'otros ingresos' : 'gasto') + '</div></div><div class="m ' + (x.tipo === 'Egreso' ? 'ts-neg' : '') + '">' + (x.tipo === 'Egreso' ? '− ' : '') + pesos(x.monto) + '</div></div>'; }).join('') +
-      '<h3 id="tsCTit" style="margin:14px 0 4px">' + (editMov ? '✏️ Editar movimiento' : 'Cargar un movimiento') + '</h3>' +
-      '<div class="ts-tabs"><button type="button" class="btn ' + (tipoMov === 'Egreso' ? '' : 'sec') + '" data-tm="Egreso">Gasto</button><button type="button" class="btn ' + (tipoMov === 'Ingreso' ? '' : 'sec') + '" data-tm="Ingreso">Otro ingreso</button></div>' +
-      '<div class="ts-grid2"><div><label>Fecha</label><input id="tsCFecha" type="date" value="' + (editMov ? e(editMov.orden) : hoyIso()) + '"></div><div><label>Monto</label><input id="tsCMonto" type="number" min="0" step="any" value="' + (editMov ? e(editMov.monto) : '') + '"></div></div>' +
-      '<div class="ts-grid2"><div><label>Categoría</label><input id="tsCCat" list="tsCCats" placeholder="Elegí o escribí" value="' + (editMov ? e(editMov.categoria) : '') + '"><datalist id="tsCCats">' + opts + '</datalist></div>' +
-      '<div><label>Medio</label><select id="tsCMedio"><option></option>' + r.medios.map(function (m) { return '<option' + (editMov && editMov.medio === m ? ' selected' : '') + '>' + e(m) + '</option>'; }).join('') + '</select></div></div>' +
-      '<label>Concepto</label><input id="tsCConc" maxlength="120" value="' + (editMov ? e(editMov.concepto) : '') + '" placeholder="' + (tipoMov === 'Egreso' ? 'Ej.: Alquiler de noviembre' : 'Ej.: Donación de un socio') + '">' +
-      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="tsCGuardar" type="button" style="margin:0">' + (editMov ? 'Guardar cambios' : 'Guardar') + '</button>' +
-      (editMov ? '<button class="btn sec" id="tsCCancel" type="button" style="margin:0;width:auto">Cancelar</button>' : '') + '</div><div class="error" id="tsCErr"></div>' +
-      '<h3 style="margin:14px 0 4px">Movimientos de ' + e(r.legible) + '</h3>' +
-      (r.movimientos.length ? r.movimientos.map(function (x) {
-        return '<div class="ts-it"><div><b>' + e(x.concepto) + '</b><div class="s">' + e(x.fecha) + (x.categoria ? ' · ' + e(x.categoria) : '') + (x.medio ? ' · ' + e(x.medio) : '') + ' · ' + e(x.usuario) +
-          ' · <button class="mini" data-ceditar="' + e(x.id) + '">editar</button> <button class="mini" data-cborrar="' + e(x.id) + '">borrar</button></div></div><div class="m ' + (x.tipo === 'Egreso' ? 'ts-neg' : 'ts-pos') + '">' + (x.tipo === 'Egreso' ? '− ' : '+ ') + pesos(x.monto) + '</div></div>';
-      }).join('') : '<div class="muted">Todavía no hay gastos ni otros ingresos cargados este mes.</div>') +
-      '<details id="tsCCatDet" style="margin-top:14px"' + (catAbierto ? ' open' : '') + '><summary style="cursor:pointer;font-weight:600">🏷️ Categorías de gastos e ingresos</summary>' +
-      '<div class="muted" style="margin-top:6px">Las que aparecen para elegir al cargar un movimiento. Si escribís una nueva al cargar, también queda guardada. Borrar una no cambia los movimientos ya cargados.</div>' +
-      [['Egreso', 'Gastos'], ['Ingreso', 'Otros ingresos']].map(function (t) {
-        return '<h4 style="margin:10px 0 4px">' + t[1] + '</h4><div class="gchips">' + (r.categorias[t[0]] || []).map(function (k, i) {
-          return '<span class="sel-chip">' + e(k) + ' <button type="button" data-cqt="' + t[0] + '" data-cqi="' + i + '" title="Borrar">✕</button></span>';
-        }).join(' ') + '</div><div style="display:flex;gap:6px;margin-top:6px"><input id="tsCNueva' + t[0] + '" maxlength="60" placeholder="Nueva categoría (ej.: Celular)" style="flex:1">' +
-          '<button class="btn sec" type="button" data-cqadd="' + t[0] + '" style="width:auto;margin:0">Agregar</button></div>';
-      }).join('') + '</details>' +
-      '<h3 style="margin:14px 0 4px">Últimos 12 meses</h3><table class="ts-tabla"><tr><th>Mes</th><th>Ingresos</th><th>Egresos</th><th>Saldo</th></tr>' +
-      r.meses.slice().reverse().map(function (m) { return '<tr><td>' + e(m.legible) + '</td><td>' + pesos(m.ingresos) + '</td><td>' + pesos(m.egresos) + '</td><td class="' + (m.saldo < 0 ? 'ts-neg' : '') + '">' + pesos(m.saldo) + '</td></tr>'; }).join('') + '</table>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sec" id="tsCImp" type="button">🖨️ Imprimir balance del mes</button><button class="btn sec" id="tsCCsv" type="button">⬇️ Descargar planilla (CSV)</button></div>');
-  }
-  function cargarCaja(p) { return api('adminCaja', token, p || '').then(function (r) { CJ = r; editMov = null; pintarCaja(); }).catch(falla(cCaja)); }
-  alAbrir(cCaja, function () { cargarCaja(CJ ? CJ.periodo : ''); });
-  cCaja.addEventListener('change', function (ev) { if (ev.target.id === 'tsCMes' && ev.target.value) cargarCaja(ev.target.value); });
-  cCaja.addEventListener('click', function (ev) {
-    var t = ev.target;
-    if (t.dataset && t.dataset.tm) { tipoMov = t.dataset.tm; catAbierto = !!($id('tsCCatDet') && $id('tsCCatDet').open); pintarCaja(); return; }
-    if (t.dataset && t.dataset.cqt) {
-      var lt = (CJ.categorias[t.dataset.cqt] || []).slice(), nom = lt[Number(t.dataset.cqi)];
-      confirmar('¿Borrar la categoría "' + e(nom) + '"? Los movimientos ya cargados no cambian.', 'Borrar', function () {
-        lt.splice(Number(t.dataset.cqi), 1); guardarCats(t.dataset.cqt, lt);
-      }, 'peligro');
-      return;
-    }
-    if (t.dataset && t.dataset.cqadd) {
-      var inp = $id('tsCNueva' + t.dataset.cqadd), v = inp.value.trim();
-      if (!v) { inp.focus(); return; }
-      var la = (CJ.categorias[t.dataset.cqadd] || []).slice();
-      if (la.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) { toast('Esa categoría ya existe'); return; }
-      la.push(v); guardarCats(t.dataset.cqadd, la).then(function () { toast('Categoría agregada'); });
-      return;
-    }
-    if (t.dataset && t.dataset.ceditar) {
-      editMov = CJ.movimientos.filter(function (x) { return String(x.id) === t.dataset.ceditar; })[0] || null;
-      if (!editMov) return;
-      tipoMov = editMov.tipo === 'Ingreso' ? 'Ingreso' : 'Egreso'; catAbierto = !!($id('tsCCatDet') && $id('tsCCatDet').open); pintarCaja();
-      var tt = $id('tsCTit'); if (tt) tt.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-    if (t.id === 'tsCCancel') { editMov = null; pintarCaja(); return; }
-    if (t.id === 'tsCGuardar') {
-      $id('tsCErr').textContent = ''; ocupado(t, true, 'Guardando…');
-      var datosMov = { tipo: tipoMov, fecha: $id('tsCFecha').value, monto: $id('tsCMonto').value, categoria: $id('tsCCat').value, medio: $id('tsCMedio').value, concepto: $id('tsCConc').value };
-      (editMov ? api('adminCajaEditar', token, editMov.id, datosMov) : api('adminCajaGuardar', token, datosMov))
-        .then(function () { toast(editMov ? 'Movimiento actualizado' : 'Movimiento guardado'); return cargarCaja(CJ.periodo); })
-        .catch(function (x) { $id('tsCErr').textContent = msg(x); ocupado(t, false); });
-    } else if (t.dataset && t.dataset.cborrar) {
-      confirmar('¿Borrar este movimiento de la caja?', 'Borrar', function () {
-        api('adminCajaBorrar', token, t.dataset.cborrar).then(function () { toast('Borrado'); cargarCaja(CJ.periodo); }).catch(function (x) { toast(msg(x)); });
-      }, 'peligro');
-    } else if (t.id === 'tsCImp') {
-      var r = CJ, a = r.auto;
-      var fila = function (k, v, neg) { return '<tr><td>' + e(k) + '</td><td class="n">' + (neg ? '− ' : '') + pesos(v) + '</td></tr>'; };
-      var ing = fila('Cuotas cobradas', a.cuotas) + (a.ingreso ? fila('Cuotas de ingreso', a.ingreso) : '') + (a.multas ? fila('Multas', a.multas) : '') + (a.eventos ? fila('Eventos', a.eventos) : '') + (a.clases ? fila('Clases', a.clases) : '') +
-        r.porCategoria.filter(function (x) { return x.tipo === 'Ingreso'; }).map(function (x) { return fila(x.categoria, x.monto); }).join('');
-      var egr = r.porCategoria.filter(function (x) { return x.tipo === 'Egreso'; }).map(function (x) { return fila(x.categoria, x.monto, true); }).join('');
-      var det = r.movimientos.map(function (x) { return '<tr><td>' + e(x.fecha) + '</td><td>' + e(x.concepto) + '</td><td>' + e(x.categoria) + '</td><td>' + e(x.medio) + '</td><td class="n">' + (x.tipo === 'Egreso' ? '− ' : '') + pesos(x.monto) + '</td></tr>'; }).join('');
-      var w = ventana('el balance'); if (!w) return;
-      escribir(w, paginaSimple('Balance ' + r.legible, r.club, '<h1>Balance de tesorería — ' + e(r.legible) + '</h1>' +
-        '<h3>Ingresos</h3><table>' + ing + '<tr><th>Total ingresos</th><th class="n">' + pesos(r.ingresos) + '</th></tr></table>' +
-        '<h3>Egresos</h3><table>' + (egr || '<tr><td colspan="2" class="muted">Sin egresos cargados</td></tr>') + '<tr><th>Total egresos</th><th class="n">' + pesos(r.egresos) + '</th></tr></table>' +
-        '<h3>Resultado del mes: ' + pesos(r.saldo) + '</h3>' + (det ? '<h3>Detalle de movimientos cargados</h3><table><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Medio</th><th>Monto</th></tr>' + det + '</table>' : '') +
-        '<p class="muted">Generado desde la app de la comisión. Tesorero/a: ____________________ Presidente: ____________________</p>'));
-    } else if (t.id === 'tsCCsv') {
-      var q = function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
-      var l = [['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Medio', 'Monto', 'Cargado por'].map(q).join(';')];
-      l.push([q(CJ.legible), q('Ingreso'), q('Cuotas (sistema)'), q('Cuotas cobradas'), q(''), q(CJ.auto.cuotas), q('')].join(';'));
-      if (CJ.auto.ingreso) l.push([q(CJ.legible), q('Ingreso'), q('Cuotas de ingreso (sistema)'), q('Cuotas de ingreso'), q(''), q(CJ.auto.ingreso), q('')].join(';'));
-      if (CJ.auto.multas) l.push([q(CJ.legible), q('Ingreso'), q('Multas (sistema)'), q('Multas cobradas'), q(''), q(CJ.auto.multas), q('')].join(';'));
-      if (CJ.auto.eventos) l.push([q(CJ.legible), q('Ingreso'), q('Eventos (sistema)'), q('Inscripciones'), q(''), q(CJ.auto.eventos), q('')].join(';'));
-      if (CJ.auto.clases) l.push([q(CJ.legible), q('Ingreso'), q('Clases (sistema)'), q('Clases cobradas'), q(''), q(CJ.auto.clases), q('')].join(';'));
-      CJ.movimientos.forEach(function (x) { l.push([q(x.fecha), q(x.tipo), q(x.categoria), q(x.concepto), q(x.medio), q(x.tipo === 'Egreso' ? -x.monto : x.monto), q(x.usuario)].join(';')); });
-      var blob = new Blob(['﻿' + l.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      var aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = 'caja-' + CJ.periodo + '.csv';
-      document.body.appendChild(aEl); aEl.click(); setTimeout(function () { URL.revokeObjectURL(aEl.href); aEl.remove(); }, 1000);
     }
   });
 

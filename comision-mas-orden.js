@@ -9,7 +9,7 @@
     { t: '💳 Cuotas y cobranza', d: 'Valores, vencimientos, generación de cuotas y deudas', r: [/^Cuotas$/, /Categorías y cuotas/, /Vencimiento, recargos/, /Cuota de ingreso/, /Recordatorios/, /Morosidad/, /Comprobantes de pago/] },
     { t: '👥 Socios', d: 'Grupos, descuentos, sanciones y reglas del Estatuto', r: [/Gestión de socios/, /Grupos y descuentos/, /Estatuto: licencias/] },
     { t: '♟️ Actividades', d: 'Clases, profesores y beneficios', r: [/^Clases$/, /Beneficios en locales/] },
-    { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/^Recibos$/, /Caja de tesorería/, /^Reportes$/] },
+    { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Caja de tesorería/, /^Recibos$/, /^Reportes$/] },
     { t: '🗳️ Asamblea y documentos', d: 'Padrón, estatuto y ficha de inscripción', r: [/Padrón de socios/, /Documentos del Círculo/, /Ficha de inscripción/] },
     { t: '📣 Comunicación', d: 'Avisos a los celulares y saludos', r: [/Notificación a los celulares/, /Saludo de cumpleaños/] },
     { t: '🔐 Cuenta y seguridad', d: 'Tu clave, actividad del panel y copias', r: [/Cambiar mi clave/, /Actividad reciente/, /Copias de seguridad/] }
