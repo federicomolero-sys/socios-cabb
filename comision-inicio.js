@@ -8,7 +8,7 @@
   var css = document.createElement('style');
   css.textContent = '.in-acc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.in-acc button{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:12px 4px 10px;font-size:12.5px;color:var(--tinta);font-weight:600}.in-acc i{display:block;font-style:normal;font-size:24px;line-height:1.2;margin-bottom:3px}' +
     '.in-t{font-size:15px;font-weight:700;color:var(--verde);margin:16px 4px 8px}.in-deb{background:#fff;border:1px solid var(--linea);border-top:0;border-radius:0 0 12px 12px;margin:-14px 0 6px;padding:10px 12px 4px;font-size:14px}.in-deb button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--linea);background:none;padding:9px 0;text-align:left;color:var(--tinta)}.in-deb small{color:var(--gris)}' +
-    '.kpi{margin-top:0}.kpi[data-f]{cursor:pointer}#edEditar{grid-column:1/-1}nav.tabs button{font-size:12px}nav.tabs button .i{font-size:22px}#bEscanear{flex:0 0 auto;width:auto;margin:0;padding:8px 12px;font-size:18px;line-height:1.3}.cj-mov.hoy{border-color:var(--oro);background:#fffaf0}' +
+    '.kpi{margin-top:0}.kpi[data-f]{cursor:pointer}nav.tabs button{font-size:12px}nav.tabs button .i{font-size:22px}#bEscanear{flex:0 0 auto;width:auto;margin:0;padding:8px 12px;font-size:18px;line-height:1.3}.cj-mov.hoy{border-color:var(--oro);background:#fffaf0}' +
     '.in-wa{border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}';
   document.head.appendChild(css);
 

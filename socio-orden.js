@@ -104,6 +104,7 @@
     mover(sec.cuotas, cardDe('lCuotas'));
     // Eventos
     mover(sec.eventos, porId('bEventos'));
+    mover(sec.eventos, porId('bTorneos'));
     mover(sec.eventos, cEvVacio);
     mover(sec.eventos, porId('bPasados'));
     // Clases y beneficios

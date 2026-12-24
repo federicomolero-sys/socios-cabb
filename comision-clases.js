@@ -438,7 +438,7 @@
     });
   }
 
-  window._clases = { verPedido: verPedido };
+  window._clases = { verPedido: verPedido, achicarLogo: achicarLogo };
 
   /* ================= Grupos: cargar varios socios de una vez ================= */
   window.sociosDelGrupo = sociosDelGrupo;

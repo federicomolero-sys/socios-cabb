@@ -61,6 +61,7 @@
     '    <button class="btn" id="edMail" type="button">Mandar por mail</button>' +
     '    <button class="btn sec" id="edCopiar" type="button">Copiar texto</button>' +
     '    <button class="btn sec" id="edEditar" type="button">Editar</button>' +
+    '    <button class="btn sec" id="edImprimir" type="button">🖨️ Imprimir anotados</button>' +
     '  </div>' +
     '  <div class="muted" id="edMails" style="margin:-4px 0 10px"></div>' +
     '  <div class="cj-pie"><div><button class="cl-p1" id="anAbrir" type="button">＋ Anotar a alguien</button></div></div>' +
@@ -311,6 +312,12 @@
     });
   });
   $('edEditar').addEventListener('click', function () { abrirForm(evActual); });
+  $('edImprimir').addEventListener('click', function () {
+    var ev = evActual, w = window.Torneos.ventana(); if (!w) { toast('El navegador bloqueó la ventana: permití las ventanas emergentes.'); return; }
+    w.document.open(); w.document.write(window.Torneos.hoja(ev.titulo, $('edSub').textContent, 'Círculo de Ajedrez de Bahía Blanca', '<table><thead><tr><th>#</th><th>Nombre</th><th>Socio</th><th>Teléfono</th>' + (ev.esPago ? '<th>Pago</th>' : '') + '<th style="width:70px">Presente</th></tr></thead><tbody>' + ev.lista.map(function (i, n) {
+      return '<tr style="height:24px"><td>' + (n + 1) + '</td><td class="n">' + esc(i.nombre) + '</td><td>' + (i.nro ? 'Nº ' + esc(i.nro) : 'No') + '</td><td>' + esc(i.telefono) + '</td>' + (ev.esPago ? '<td>' + esc(i.pago === 'Pagado' ? 'Pagó ' + i.montoTxt : i.pago === 'No corresponde' ? 'Sin costo' : i.pago === 'Avisado' ? 'Avisó ' + i.montoTxt : 'Debe ' + i.montoTxt) + '</td>' : '') + '<td></td></tr>';
+    }).join('') + '</tbody></table>' + (ev.lista.length ? '' : '<p>Todavía no hay anotados.</p>'), false)); w.document.close();
+  });
   $('edBorrador').addEventListener('click', function () {
     var nuevo = evActual.estado === 'Publicado' ? 'Borrador' : 'Publicado';
     api('adminEstadoEvento', token, evActual.id, nuevo).then(function () { toast(nuevo === 'Publicado' ? 'Evento publicado' : 'Evento pasado a borrador'); abrir(evActual.id); })
