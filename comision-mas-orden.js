@@ -11,7 +11,7 @@
     { t: '♟️ Actividades', d: 'Clases, profesores y beneficios', r: [/^Clases$/, /Beneficios en locales/] },
     { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Caja de tesorería/, /^Recibos$/, /^Reportes$/] },
     { t: '🗳️ Asamblea y documentos', d: 'Padrón, estatuto y ficha de inscripción', r: [/Padrón de socios/, /Documentos del Círculo/, /Ficha de inscripción/] },
-    { t: '📣 Comunicación', d: 'Avisos a los celulares y saludos', r: [/Notificación a los celulares/, /Saludo de cumpleaños/] },
+    { t: '📣 Comunicación', d: 'Avisos a la app y por mail, y saludos', r: [/Mandar un aviso a los socios/, /Avisos automáticos/, /Saludo de cumpleaños/] },
     { t: '🔐 Cuenta y seguridad', d: 'Tu clave, actividad del panel y copias', r: [/Cambiar mi clave/, /Actividad reciente/, /Copias de seguridad/] }
   ];
 
