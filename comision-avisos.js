@@ -31,6 +31,7 @@
   };
 
   function fila(x) {
+    if (yendo[x.k]) return '<div class="cj-mov" style="opacity:.6" aria-busy="true"><span class="mg-ic">⏳</span><span class="i"><b>' + e(x.nombre) + '</b><span>Registrando el pago…</span></span>' + (x.monto && !x.nada ? '<span class="m">' + e(x.monto) + '</span>' : '') + '</div>';
     return '<button type="button" class="cj-mov" data-av="' + e(x.k) + '">' + (E ? '<span class="tilde' + (E.indexOf(x.k) >= 0 ? ' on' : '') + '"></span>' : '<span class="mg-ic">' + x.ic + '</span>') +
       '<span class="i"><b>' + e(x.nombre) + '</b><span>' + e(x.que) + '<br>' + e(x.medio) + (x.fecha ? ' · ' + e(x.fecha) : '') + (x.comp ? ' · 📎' : '') + (x.com ? ' · 💬' : '') + '</span></span>' +
       (x.monto && !x.nada ? '<span class="m">' + e(x.monto) + '</span>' : '') + (E ? '' : '<span class="f">›</span>') + '</button>';
@@ -48,7 +49,7 @@
   function salir() { if (!E) return; E = null; barraSel(null); pintar(); }
   function barra() {
     var sel = L.filter(function (x) { return E.indexOf(x.k) >= 0; });
-    barraSel({ n: sel.length, uno: 'aviso elegido', varios: 'avisos elegidos', salir: salir, todos: function () { E = L.map(function (x) { return x.k; }); pintar(); },
+    barraSel({ n: sel.length, uno: 'aviso elegido', varios: 'avisos elegidos', salir: salir, todos: function () { E = L.filter(function (x) { return !yendo[x.k]; }).map(function (x) { return x.k; }); pintar(); },
       acciones: [{ txt: 'No llegó', clase: 'peligro', fn: function () { rechazar(sel); } }, { txt: '✓ Confirmar', clase: 'verde', fn: function () { confirmarPagos(sel); } }] });
   }
 
@@ -62,13 +63,18 @@
   function de(l, tipos) { return l.filter(function (x) { return tipos.indexOf(x.tipo) >= 0; }); }
   function fin(l, uno, varios) { return function (r) { cerrarHojaC(); if (E) { E = null; barraSel(null); } contarLote(r, uno, varios); window.socios = socios = []; return cargarAvisos(); }; }
   function mal(x) { toast(msg(x)); }
+  // Mientras se registra, el aviso queda bloqueado: así no se confirma dos veces
+  var yendo = {};
+  function bloquear(l, si) { l.forEach(function (x) { if (si) yendo[x.k] = 1; else delete yendo[x.k]; }); if (E) { E = null; barraSel(null); } pintar(); }
   function confirmarPagos(l) {
+    l = l.filter(function (x) { return !yendo[x.k]; }); if (!l.length) return;
     var uno = l.length === 1;
     preguntar({ txt: (uno ? 'Se registra el pago de <b>' + e(l[0].nombre) + '</b>: ' + e(l[0].que) + (l[0].monto ? ', ' + e(l[0].monto) : '') + '.' : 'Se registran <b>' + l.length + ' pagos</b>, cada uno con el medio que informó el socio.') + ' ¿Viste que la plata llegó?', si: 'Sí, registrar' }).then(function () {
-      toast('Registrando…'); var h = hoyIso();
+      l = l.filter(function (x) { return !yendo[x.k]; }); if (!l.length) return new Promise(function () {});
+      cerrarHojaC(); bloquear(l, true); var h = hoyIso();
       return mandar([['adminConfirmarAvisos', de(l, ['Cuota', 'Plan', 'Adelanto', 'Familia']).map(function (x) { return x.fila; })], ['adminPagoInscripcion', de(l, ['Evento']).map(function (x) { return [x.id, x.medio || 'Transferencia', h]; })],
         ['adminPagoClase', de(l, ['Clase']).map(function (x) { return [x.ids, x.medio || 'Transferencia', h]; })]]);
-    }).then(fin(l, 'pago registrado', 'pagos registrados')).catch(mal);
+    }).then(function (r) { return Promise.resolve(fin(l, 'pago registrado', 'pagos registrados')(r)).then(function () { bloquear(l, false); }); }).catch(function (x) { bloquear(l, false); mal(x); if (/ya estaban? (resuelto|registrado)/.test(msg(x))) cargarAvisos(); });
   }
   function rechazar(l) {
     preguntar({ borrar: true, txt: (l.length === 1 ? 'El aviso de <b>' + e(l[0].nombre) + '</b> se rechaza' : 'Se rechazan <b>' + l.length + ' avisos</b>') + ': no se registra ningún pago y le avisamos al socio que lo revise.', si: 'Sí, no llegó' }).then(function () {
