@@ -69,6 +69,7 @@
     '    <div class="cj-tabs"><button class="on" data-p="socio" type="button">Socio</button><button data-p="externo" type="button">No socio</button></div>' +
     '    <div id="anSocio"><input id="anBuscar" placeholder="Buscar socio por apellido, nombre o Nº" autocomplete="off"><div id="anRes"></div></div>' +
     '    <div id="anExterno" class="oculto"><input id="anNombre" placeholder="Nombre y apellido"><div class="fila2" style="margin-top:6px"><input id="anDni" placeholder="DNI (opcional)" inputmode="numeric"><input id="anTel" placeholder="Teléfono (opcional)" inputmode="tel"></div>' +
+    '    <div id="anValB" class="oculto"><label for="anVal">¿Cuánto paga?</label><input id="anVal" type="number" min="0" inputmode="numeric" placeholder="0 si no paga"><div class="muted" style="margin-top:4px">Todavía no hay valor para no socios. El que pongas queda para los próximos.</div></div>' +
     '    <button class="btn" id="anExtOk" type="button">Anotar con precio de no socio</button></div>' +
     '    <div class="error" id="anErr"></div></div></div>' +
     '  <h3 id="edInsTit" style="margin:16px 4px 8px">Anotados</h3><div id="edInsLista"></div>' +
@@ -186,7 +187,7 @@
     api('adminEvento', token, id).then(pintar).catch(function (e) { $('edTit').textContent = msg(e); });
   }
   function pintar(e) {
-    evActual = e; window.evActual = e;
+    evActual = e; window.evActual = e; $('anValB').classList.toggle('oculto', !(e.esPago && !e.precioExterno)); $('anVal').value = ''; $('anExtOk').textContent = e.esPago && e.precioExterno ? 'Anotar: paga ' + e.precioExternoTxt : 'Anotar';
     $('edTit').innerHTML = esc(e.titulo) + ' <span class="chipest ' + esc(e.estado) + '">' + esc(e.pasado ? 'Finalizado' : e.estado) + '</span>';
     $('edSub').textContent = e.fechaLarga.charAt(0).toUpperCase() + e.fechaLarga.slice(1) + (e.hora ? ' · ' + e.hora + ' hs' : '') + (e.lugar ? ' · ' + e.lugar : '');
     $('edPrecio').innerHTML = e.esPago ? 'Socios ' + esc(e.precioSocioTxt) + (e.precioExterno ? ' · No socios ' + esc(e.precioExternoTxt) : '') +
@@ -281,17 +282,22 @@
     $('anRes').innerHTML = r.map(function (s) { return '<div class="resultado" data-nro="' + esc(s.nro) + '"><b>' + esc(s.apellido) + ', ' + esc(s.nombre) + '</b> · Nº ' + esc(s.nro) + '</div>'; }).join('') ||
       '<div class="muted" style="margin-top:6px">Sin resultados.</div>';
   }
+  var anotando = false; // un toque doble no anota dos veces
   $('anRes').addEventListener('click', function (ev) {
     var r = ev.target.closest('.resultado'); if (!r) return;
+    if (anotando) return; anotando = true; r.style.opacity = '.5';
     $('anErr').textContent = '';
     api('adminInscribir', token, evActual.id, { nro: r.dataset.nro }).then(function (x) { toast('Anotado' + (evActual.esPago ? ': paga ' + x.monto : '')); abrir(evActual.id); })
-      .catch(function (e) { $('anErr').textContent = msg(e); });
+      .catch(function (e) { $('anErr').textContent = msg(e); }).then(function () { anotando = false; r.style.opacity = ''; });
   });
   $('anExtOk').addEventListener('click', function () {
-    $('anErr').textContent = '';
-    api('adminInscribir', token, evActual.id, { nombre: $('anNombre').value, dni: $('anDni').value, telefono: $('anTel').value })
+    var b = this, pide = !$('anValB').classList.contains('oculto'); if (anotando) return; $('anErr').textContent = '';
+    if (!$('anNombre').value.trim()) { $('anErr').textContent = 'Falta el nombre de la persona.'; $('anNombre').focus(); return; }
+    if (pide && $('anVal').value.trim() === '') { $('anErr').textContent = 'Poné cuánto paga (0 si no paga).'; $('anVal').focus(); return; }
+    anotando = true; ocupado(b, true, 'Anotando…');
+    api('adminInscribir', token, evActual.id, { nombre: $('anNombre').value, dni: $('anDni').value, telefono: $('anTel').value, valor: pide ? $('anVal').value : '' })
       .then(function (x) { $('anNombre').value = ''; $('anDni').value = ''; $('anTel').value = ''; toast('Anotado' + (evActual.esPago ? ': paga ' + x.monto : '')); abrir(evActual.id); })
-      .catch(function (e) { $('anErr').textContent = msg(e); });
+      .catch(function (e) { $('anErr').textContent = msg(e); }).then(function () { anotando = false; ocupado(b, false); });
   });
 
   // acciones del evento
