@@ -90,7 +90,7 @@ chess.js/dist/esm/chess.js:
       var foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.c : '', h = '', mv = sel ? g.moves({ square: sel, verbose: true }) : [], jaque = g.inCheck() ? g.turn() : '';
       for (var i = 0; i < 64; i++) {
         var f = i % 8, r = Math.floor(i / 8), cf = gir ? 7 - f : f, cr = gir ? r + 1 : 8 - r, c = 'abcdefgh'[cf] + cr, p = g.get(c), d = mv.filter(function (m) { return m.to === c; })[0];
-        h += '<button type="button" data-c="' + c + '" class="' + ((cf + cr) % 2 ? 'c' : 'o') + (sel === c || pista === c ? ' s' : ult && (ult[0] === c || ult[1] === c) ? ' u' : '') + (p && p.type === 'k' && p.color === jaque ? ' j' : '') + (p && p.color === g.turn() && !quieto ? ' m' : '') + (d ? ' d' + (p ? ' x' : '') : '') + '" aria-label="' + c + (p ? ', ' + NOM[p.type] + (p.color === 'w' ? ' blanco' : ' negro') : '') + '">' +
+        h += '<button type="button" data-c="' + c + '" class="' + ((cf + cr) % 2 ? 'o' : 'c') + (sel === c || pista === c ? ' s' : ult && (ult[0] === c || ult[1] === c) ? ' u' : '') + (p && p.type === 'k' && p.color === jaque ? ' j' : '') + (p && p.color === g.turn() && !quieto ? ' m' : '') + (d ? ' d' + (p ? ' x' : '') : '') + '" aria-label="' + c + (p ? ', ' + NOM[p.type] + (p.color === 'w' ? ' blanco' : ' negro') : '') + '">' +
           (p ? '<span class="tb-p ' + p.color + p.type + '"></span>' : '') + (r === 7 ? '<i class="f">' + c[0] + '</i>' : '') + (f === 0 ? '<i class="r">' + cr + '</i>' : '') + '</button>';
       }
       el.innerHTML = h; if (foco) { var b = el.querySelector('[data-c=' + foco + ']'); if (b) b.focus({ preventScroll: true }); }
