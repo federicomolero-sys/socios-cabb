@@ -11,9 +11,10 @@
     '.aj-f{display:flex;align-items:center;gap:10px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--linea);background:none;text-align:left;color:var(--tinta);font-size:14px;text-decoration:none}.aj-f:first-child{border-top:0}.aj-f .i{flex:1;min-width:0}.aj-f b{display:block}.aj-f small{color:var(--gris);font-size:12.5px}.aj-f .n{font-weight:700;color:var(--verde);white-space:nowrap}.aj-f.yo{background:#eef5ec;margin:0 -8px;padding:11px 8px;width:calc(100% + 16px);border-radius:8px}' +
     '.aj-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.aj-kp div{background:var(--crema);border-radius:10px;padding:10px 4px;text-align:center;font-size:12px;color:var(--gris)}.aj-kp b{display:block;font-size:20px;color:var(--verde)}.aj-fr{border-left:3px solid #c9a85a;padding:2px 0 2px 12px;font-family:Georgia,serif;font-size:16px;line-height:1.45}.aj-fr small{display:block;font:12.5px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;color:var(--gris);margin-top:6px}' +
     '.aj-d{border:1px solid var(--linea);background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px}.aj-d b{display:block;font-size:15px}.aj-d .aj-u{display:inline;font-size:inherit}.aj-d small{color:var(--gris);font-size:13px}.aj-d.ya{border:2px solid #c9a85a;background:#fffaf0}.aj-d.ok{border-color:var(--ok);background:#f1f7f2}.aj-x{border:1px solid var(--verde);background:#fff;color:var(--verde);border-radius:9px;min-height:44px;padding:8px 14px;font-weight:600}.aj-ri{background:var(--crema);border-radius:12px;padding:10px 12px;margin-bottom:8px}.aj-ri .aj-b button{min-width:54px}.aj-ri small{display:block;font-weight:400;color:var(--gris);font-size:11.5px}.aj-ri button:disabled{opacity:.5}#ajCar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));max-width:460px;margin:0 auto;background:#1f3d2b;color:#fff;border-radius:14px;padding:12px 8px 12px 16px;display:flex;align-items:center;gap:6px;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.3);transform:translateY(-160%);visibility:hidden;transition:transform .25s,visibility .25s;font-size:14px}#ajCar.si{transform:none;visibility:visible}#ajCar span{flex:1;min-width:0}#ajCar b{display:block}#ajCar button{border:0;background:none;color:#fff;min-width:44px;min-height:44px;font-weight:700}#ajCar [data-v]{background:#fff;color:#1f3d2b;border-radius:9px;padding:8px 14px}@media (prefers-reduced-motion:reduce){#ajCar{transition:none}}' +
+    '.aj-co{border-top:1px solid var(--linea);margin-top:14px;padding-top:12px;font-size:14px}.aj-sw{display:flex!important;align-items:center;gap:12px;min-height:52px;margin:0!important;font-weight:600;cursor:pointer;color:var(--tinta)!important;font-size:14.5px!important;position:relative}.aj-sw span{flex:1;min-width:0}.aj-sw small{display:block;font-weight:400;color:var(--gris);font-size:12.5px}.aj-sw input{position:absolute;right:0;width:50px;height:30px;opacity:0;margin:0}.aj-sw i{flex:none;width:50px;height:30px;border-radius:999px;background:#b9bec6;position:relative;transition:background .15s}.aj-sw i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}.aj-sw input:checked+i{background:var(--ok)}.aj-sw input:checked+i:after{transform:translateX(20px)}.aj-sw input:focus-visible+i{outline:3px solid #c9a85a;outline-offset:2px}.aj-sw input:disabled+i{opacity:.5}' +
     '.aj-ev{height:10px;border-radius:6px;background:#2b2b2b;overflow:hidden;margin:12px 0 6px}.aj-ev i{display:block;height:100%;background:#f3ecd9;transition:width .25s}.aj-l{font-size:14px;line-height:1.6;min-height:44px}.aj-cr{font-size:11.5px;color:var(--gris);margin-top:10px}';
   document.head.appendChild(css);
-  caja.insertAdjacentHTML('beforeend', '<div class="card" id="ajP"></div><div class="card oculto" id="ajM"></div><div class="card oculto" id="ajL"></div><div class="card" id="ajA"><h2>🔍 Analizar una posición</h2><div class="muted">Arrastrá las piezas o pegá una partida, y el motor te dice cuál es la mejor jugada.</div><button type="button" class="btn sec" id="ajAb">Abrir el tablero</button></div>');
+  caja.insertAdjacentHTML('beforeend', '<div class="card" id="ajP"></div><div class="card oculto" id="ajG"></div><div class="card oculto" id="ajM"></div><div class="card oculto" id="ajL"></div><div class="card" id="ajA"><h2>🔍 Analizar una posición</h2><div class="muted">Arrastrá las piezas o pegá una partida, y el motor te dice cuál es la mejor jugada.</div><button type="button" class="btn sec" id="ajAb">Abrir el tablero</button></div>');
   var enJuego = false, D = null, T = null, pedido = 0;
 
   /* ---------- Un problema: sirve para el del día y para practicar ---------- */
@@ -66,6 +67,37 @@
       var p = r.puzzle; montar(c, { id: p.id, fen: p.fen, last: p.lastMove, sol: p.solution }, function () { c.querySelector('.aj-b').insertAdjacentHTML('beforeend', '<button type="button" class="p" data-n="' + n + '">Otro</button>'); }); c.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }).catch(function () { c.innerHTML = '<div class="muted">Lichess no contestó. Probá de nuevo en un ratito.</div>'; });
   });
+
+  /* ---------- Mis partidas y compartirlas con la clase ---------- */
+  var usuG = null, vistoG = false;
+  function pintarG() {
+    var l = D.lichess, c = $id('ajG'); c.classList.toggle('oculto', !l); if (!l) { usuG = null; return; }
+    if (usuG !== l.mio || !$id('ajGc')) {
+      usuG = l.mio; c.innerHTML = '<h2>♟️ Mis partidas</h2><div id="ajGc"></div><div id="ajGs"></div>';
+      if (!l.mio) $id('ajGc').innerHTML = '<div class="muted">Dejá tu usuario de Lichess y acá vas a ver tus últimas partidas, cómo te va con cada color y qué aperturas te rinden más.</div><button type="button" class="btn sec" data-usu>Poner mi usuario</button>'; else if (vistoG) PartidasLichess($id('ajGc'), l.mio, { repasar: repasar }); else mirarG();
+    }
+    pintarGs();
+  }
+  function mirarG() { // recién las pide cuando la tarjeta está a la vista
+    var c = $id('ajG'), ir = function () { vistoG = true; if (D && D.lichess && D.lichess.mio) PartidasLichess($id('ajGc'), D.lichess.mio, { repasar: repasar }); };
+    if (!window.IntersectionObserver) { ir(); return; } if (mirarG.o) mirarG.o.disconnect();
+    mirarG.o = new IntersectionObserver(function (v) { if (v.some(function (x) { return x.isIntersecting; })) { mirarG.o.disconnect(); ir(); } }, { rootMargin: '200px' }); mirarG.o.observe(c);
+  }
+  function pintarGs() {
+    var l = D.lichess, k = l.clases || [], c = $id('ajGs'); if (!c) return; if (!l.mio || !k.length) { c.innerHTML = ''; return; }
+    c.innerHTML = '<div class="aj-co"><b>Compartir en clase</b>' + k.map(function (x) { return '<label class="aj-sw"><span>' + e(x.nombre) + (x.profe ? '<small>con ' + e(x.profe) + '</small>' : '') + '</span><input type="checkbox" role="switch" data-cur="' + e(x.id) + '"' + (x.si ? ' checked' : '') + '><i aria-hidden="true"></i></label>'; }).join('') + '<div class="muted">Si lo activás, tu profe y quienes administran las clases ven estas partidas y tendencias, para preparar mejor la clase. Lo podés apagar cuando quieras.</div><div class="error" id="ajGe" role="status"></div></div>';
+    c.querySelectorAll('input').forEach(function (i) { i.defaultChecked = i.checked; });
+  }
+  $id('ajG').addEventListener('click', function (ev) { if (ev.target.dataset.usu !== undefined) { $id('ajLf').scrollIntoView({ behavior: 'smooth', block: 'center' }); $id('ajLu').focus({ preventScroll: true }); } });
+  $id('ajG').addEventListener('change', function (ev) {
+    var i = ev.target, id = i.dataset.cur; if (!id) return; var si = i.checked; i.disabled = true; $id('ajGe').textContent = '';
+    api('compartirPartidas', token, id, si).then(function (l) { D.lichess.clases = l; pintarGs(); var m = $id('ajGe'); m.className = 'okmsg'; m.textContent = si ? 'Listo, tu profe ya las puede ver.' : 'Listo, ya no se comparten.'; })
+      .catch(function (x) { if (sesionVencida(x)) return; pintarGs(); $id('ajGe').textContent = msgError(x); });
+  });
+  function repasar(mov, negras) {
+    var g = new AjedrezReglas.Chess(), l = [{ f: g.fen() }]; mov.split(' ').some(function (s) { var m; try { m = g.move(s); } catch (x) { m = null; } if (!m) return true; l.push({ f: g.fen(), u: [m.from, m.to] }); });
+    abrirA(); empezar(l, 0); if (negras) tA.girar(); $id('ajA').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   /* ---------- Mis torneos ---------- */
   function pintarM() {
@@ -131,7 +163,7 @@
   });
   $id('ajL').addEventListener('submit', function (ev) {
     ev.preventDefault(); var b = this.querySelector('.btn'), er = $id('ajLe'); b.disabled = true; er.className = 'error'; er.textContent = '';
-    api('miLichess', token, $id('ajLu').value).then(function (u) { D.lichess.mio = u; $id('ajLu').value = u; mirar(); er.className = 'okmsg'; er.textContent = u ? 'Listo, ya te pueden desafiar.' : 'Listo, ya no aparece.'; }).catch(function (x) { if (!sesionVencida(x)) er.textContent = msgError(x); }).then(function () { b.disabled = false; });
+    api('miLichess', token, $id('ajLu').value).then(function (u) { D.lichess.mio = u; $id('ajLu').value = u; if (!u) (D.lichess.clases || []).forEach(function (k) { k.si = false; }); pintarG(); mirar(); er.className = 'okmsg'; er.textContent = u ? 'Listo, ya te pueden desafiar.' : 'Listo, ya no aparece.'; }).catch(function (x) { if (!sesionVencida(x)) er.textContent = msgError(x); }).then(function () { b.disabled = false; });
   });
 
   /* ---------- Analizar ---------- */
@@ -186,8 +218,8 @@
   function cargar() {
     if (!token) return; var n = ++pedido;
     if (!D) $id('ajP').innerHTML = '<div class="muted">Cargando…</div>';
-    api('ajedrezSocio', token).then(function (r) { if (n !== pedido) return; var f = JSON.stringify(r); if (f === firma) return; firma = f; var sigue = enJuego && D && D.hoy === r.hoy; D = r; aviso(); pintarF(); if (!sigue) pintarP(); pintarM(); pintarL(); }).catch(function (x) { if (n === pedido && !D && !sesionVencida(x)) $id('ajP').innerHTML = '<div class="error">' + e(msgError(x)) + '</div>'; });
+    api('ajedrezSocio', token).then(function (r) { if (n !== pedido) return; var f = JSON.stringify(r); if (f === firma) return; firma = f; var sigue = enJuego && D && D.hoy === r.hoy; D = r; aviso(); pintarF(); if (!sigue) pintarP(); pintarG(); pintarM(); pintarL(); }).catch(function (x) { if (n === pedido && !D && !sesionVencida(x)) $id('ajP').innerHTML = '<div class="error">' + e(msgError(x)) + '</div>'; });
   }
   var pPrev = window.pintar; window.pintar = pintar = function (d) { var r = pPrev.apply(this, arguments); if (!T) { T = setTimeout(function () { T = null; cargar(); }, 60); } return r; };
-  var gt = window.guardarToken; window.guardarToken = guardarToken = function (t) { D = null; firma = ''; vistos = {}; car.className = ''; window.desafioHoy = null; return gt.apply(this, arguments); };
+  var gt = window.guardarToken; window.guardarToken = guardarToken = function (t) { D = null; firma = ''; usuG = null; $id('ajG').innerHTML = ''; vistos = {}; car.className = ''; window.desafioHoy = null; return gt.apply(this, arguments); };
 })();

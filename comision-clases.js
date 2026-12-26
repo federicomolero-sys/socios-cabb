@@ -281,7 +281,7 @@
       (hay && !E ? '<div class="cl-acc"><button type="button" class="link" data-a="imprimir">🖨️ Imprimir lista</button><button type="button" class="link" data-a="elegir">Elegir varios</button></div>' : '') +
       L.cursos.map(function (c) {
         return '<div class="cj-dia">' + esc(c.titulo) + ' · ' + c.inscriptos + (c.cupo ? '/' + c.cupo : '') + '<small>' + esc(c.horario) + '</small></div>' + (c.alumnos.map(function (a) {
-          return '<button type="button" class="cj-mov" data-al="' + esc(a.id) + '">' + (E ? '<span class="tilde' + (E.indexOf(a.id) >= 0 ? ' on' : '') + '"></span>' : '') + '<span class="i"><b>' + esc(a.nombre) + '</b><span>' + (a.socio ? 'Socio Nº ' + esc(a.nro) : 'No socio') + ' · ' + esc(a.precioTxt) + '</span><span class="cl-tags">' + chipMes(a) + (a.estado === 'Baja' ? '<i class="gs-tag">de baja</i>' : '') + '</span></span>' +
+          return '<button type="button" class="cj-mov" data-al="' + esc(a.id) + '">' + (E ? '<span class="tilde' + (E.indexOf(a.id) >= 0 ? ' on' : '') + '"></span>' : '') + '<span class="i"><b>' + esc(a.nombre) + '</b><span>' + (a.socio ? 'Socio Nº ' + esc(a.nro) : 'No socio') + ' · ' + esc(a.precioTxt) + '</span><span class="cl-tags">' + chipMes(a) + (a.estado === 'Baja' ? '<i class="gs-tag">de baja</i>' : '') + (a.lichess ? '<i class="gs-tag ok">♟️ comparte partidas</i>' : '') + '</span></span>' +
             (a.deuda ? '<span class="cl-n mal"><b>' + esc(a.deudaTxt) + '</b>debe</span>' : '') + (E ? '' : '<span class="f">›</span>') + '</button>';
         }).join('') || '<div class="muted" style="padding:4px">Sin alumnos.</div>');
       }).join('') + (L.cursos.length ? '' : '<div class="cj-vac">No hay alumnos anotados.</div>');
@@ -318,17 +318,23 @@
     var linea = function (p, txt, bot) { return '<div class="cl-cuo"><span><b>' + esc(p.legible) + '</b> · ' + esc(p.montoTxt) + '<small>' + txt + '</small></span>' + (borra ? bot : '') + '</div>'; };
     var wa = telWhatsApp(a.telefono);
     abrirHojaC(esc(a.nombre), '<div class="cj-dat">' + dato('Curso', esc(a._curso.titulo)) + dato('Es', a.socio ? 'Socio Nº ' + esc(a.nro) : 'No socio') + dato('Paga', esc(a.precioTxt)) + dato('Teléfono', a.telefono ? (wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">' + esc(a.telefono) + '</a>' : esc(a.telefono)) : '') + dato('Nota', esc(a.comentario)) + '</div>' +
+      (a.lichess ? '<button type="button" class="btn sec" data-v="part">♟️ Ver sus partidas</button>' : '') +
       (a.pendientes.length ? '<div class="cj-dia">Debe ' + esc(a.deudaTxt) + '</div>' + a.pendientes.map(function (p) { return linea(p, p.avisado ? 'Avisó que pagó' : 'Sin pagar', '<button type="button" class="mini" data-anu="' + esc(p.id) + '">anular</button>'); }).join('') : '') +
       ((a.pagadas || []).length ? '<div class="cj-dia">Pagó</div>' + a.pagadas.map(function (p) { return linea(p, esc(p.pago), '<button type="button" class="mini" data-des="' + esc(p.id) + '">deshacer pago</button>'); }).join('') : '') +
       (a.pendientes.length ? '<button type="button" class="btn verde" data-v="pagar">Cobrar</button>' : '') + (a.estado === 'PruebaAgendada' ? '<p class="muted">Está en clase de prueba. Cuando venga, marcá en Pedidos si se anotó.</p>' : '<div class="fila2"><button type="button" class="btn sec" data-v="ed">✏️ Editar</button>' + (a.estado === 'Inscripto' ? '<button type="button" class="btn peligro" data-v="baja">Dar de baja</button>' : '') + '</div>'), function (ev) {
       var d = ev.target.dataset, luego = function (t) { cerrarHojaC(); toast(t); cargarLista(); }, mal = function (e) { toast(msg(e)); };
-      if (d.v === 'pagar') { cerrarHojaC(); pagar(a); }
+      if (d.v === 'part') verPartidas(a);
+      else if (d.v === 'pagar') { cerrarHojaC(); pagar(a); }
       else if (d.v === 'ed') { cerrarHojaC(); masAlumno(a); }
       else if (d.v === 'baja') modal('<h3 style="margin-top:0">¿Dar de baja a ' + esc(a.nombre) + '?</h3><p>Deja de estar en ' + esc(a._curso.titulo) + ' y no se le generan más cuotas.</p>' + (a.pendientes.length && borra ? '<label class="chk"><input type="checkbox" id="bjA"> Además, perdonarle lo que debe (' + esc(a.deudaTxt) + ')</label>' : ''),
         [{ txt: 'Cancelar', clase: 'sec' }, { txt: 'Dar de baja', clase: 'peligro', fn: function () { var q = document.getElementById('bjA'); api('adminBajaAlumno', token, a.id, !!(q && q.checked)).then(function () { luego('Alumno dado de baja'); }).catch(mal); } }]);
       else if (d.anu) preguntar({ borrar: true, txt: 'La cuota deja de figurar como deuda de <b>' + esc(a.nombre) + '</b>.', si: 'Sí, anular' }).then(function () { return api('adminAnularCargoClase', token, d.anu); }).then(function () { luego('Cuota anulada'); }).catch(mal);
       else if (d.des) preguntar({ borrar: true, txt: 'La cuota vuelve a quedar <b>sin pagar</b> y sale de la caja. Usalo si el pago se cargó por error.', si: 'Sí, deshacer' }).then(function () { return api('adminDeshacerPagoClase', token, [d.des]); }).then(function () { luego('Pago deshecho'); }).catch(mal);
     });
+  }
+  function verPartidas(a) {
+    cerrarHojaC(); abrirHojaC('Partidas de ' + esc(a.nombre), '<div id="alPart"></div><button type="button" class="btn sec" data-v="vol">‹ Volver a la ficha</button>', function (ev) { if (ev.target.dataset.v === 'vol') { cerrarHojaC(); verAlumno(a); } });
+    PartidasLichess(document.getElementById('alPart'), a.lichess, { nombre: a.nombre });
   }
   function pagar(a) {
     modal('<p><b>Cobrar a ' + esc(a.nombre) + '</b></p>' + a.pendientes.map(function (p) {
