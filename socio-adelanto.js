@@ -12,7 +12,7 @@
   function rango() { return n === 1 ? D.meses[0].l : 'De ' + D.meses[0].l.toLowerCase() + ' a ' + D.meses[n - 1].l.toLowerCase(); }
   function pintarA() {
     var si = D && (D.avisado || D.activo); c.classList.toggle('oculto', !si); if (!si) return;
-    if (D.avisado) { c.innerHTML = '<h2>📆 Pagar por adelantado</h2><div class="okmsg" style="margin-top:4px">Recibimos tu aviso: ' + esc(D.avisado) + '.</div><div class="muted" style="margin-top:6px">Cuando la comisión lo confirme, te llega el comprobante.</div>'; return; }
+    if (D.avisado) { c.innerHTML = '<h2>📆 Pagar por adelantado</h2><div class="okmsg" style="margin-top:4px">Recibimos tu aviso: ' + esc(D.avisado) + '.</div><div class="muted" style="margin-top:6px">Te llegará el comprobante cuando el pago esté confirmado.</div>'; return; }
     if (!abierto) { c.innerHTML = '<h2>📆 Pagar por adelantado</h2><div class="muted">Pagá juntos los meses que quieras, al valor de hoy.</div><button type="button" class="btn sec" id="adAb" style="margin-top:12px">Elegir los meses</button>'; return; }
     n = Math.min(Math.max(1, n), D.meses.length);
     c.innerHTML = '<h2>📆 Pagar por adelantado</h2><div class="muted">¿Cuántos meses querés pagar?</div><div class="ad-n"><button type="button" id="adMe" aria-label="Un mes menos">−</button><div id="adN" aria-live="polite"></div><button type="button" id="adMa" aria-label="Un mes más">+</button></div><div class="ad-t" id="adT"></div>' +
