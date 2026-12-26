@@ -130,9 +130,11 @@
   function abrirBu() { bu.classList.remove('oculto'); document.body.style.overflow = 'hidden'; $id('buI').value = ''; pintarBu(); $id('buI').focus(); if (ver('ver')) api('adminSocios', token).then(function (l) { S = l; pintarBu(); }).catch(function () {}); if (ver('eventos')) api('adminEventos', token).then(function (l) { E = Array.isArray(l) ? l : []; pintarBu(); }).catch(function () {}); }
   function cerrarBu() { bu.classList.add('oculto'); document.body.style.overflow = ''; }
   function fila(ic, t, s, fn) { R.push(fn); return '<div class="cj-mov" role="button" tabindex="0" data-r="' + (R.length - 1) + '" style="cursor:pointer"><span class="mg-ic">' + ic + '</span><span class="i"><b>' + e(t) + '</b><span>' + e(s) + '</span></span><span class="f">›</span></div>'; }
-  function pintarBu() {
+  function pintarBu() { var h = armarBu(false), pa = false; if (!h && /[a-zñ]{3}/i.test($id('buI').value)) { h = armarBu(true); pa = !!h; } $id('buR').innerHTML = (pa ? '<div class="muted" style="padding:12px 4px 0">No hay nada con “' + e($id('buI').value.trim()) + '”. ¿Buscabas…?</div>' : '') + h || '<div class="muted" style="padding:20px 4px">No encontramos nada con “' + e($id('buI').value) + '”. Probá con otra palabra.</div>'; }
+  function armarBu(flojo) {
     var q = llano($id('buI').value.trim()), p = q.split(/\s+/).filter(String), dig = q.replace(/\D/g, ''), h = ''; R = [];
-    var va = function (t) { t = ' ' + llano(t); return p.every(function (x) { return t.indexOf(' ' + x) >= 0 || (x.length > 3 && t.indexOf(x) >= 0); }); };
+    var exacto = function (t) { t = ' ' + llano(t); return p.every(function (x) { return t.indexOf(' ' + x) >= 0 || (x.length > 3 && t.indexOf(x) >= 0); }); }, casi = function (t) { t = llano(t).split(/[^a-z0-9ñ]+/).filter(String); return p.every(function (x) { return t.some(function (w) { return pareceA(x, w); }); }); }, va = exacto;
+    if (flojo) va = casi;
     var func = SIN.filter(function (x) { return ver(x[3]) && (!q || va(x[0] + ' ' + x[2])); }).map(function (x) { return fila(x[1], x[2], 'Ir ahora', x[4]); }), sF = q ? filas().filter(function (c) { return va(c.querySelector('.mg-tx').textContent + ' ' + (PAL[nombreF(c)] || '')); }).map(function (c) { var s = c.querySelector('.mg-tx small'); return fila(c.querySelector('.mg-ic').textContent, nombreF(c), s ? s.textContent : '', function () { abrirFila(c); }); }) : [];
     if (q) {
       var so = S.filter(function (s) { return va([s.nombre, s.apellido, s.socio].filter(Boolean).join(' ')) || (dig.length > 1 && dig === q && (String(s.dni || '').indexOf(dig) >= 0)) || (dig && dig === q && String(s.nro) === dig); }), ev = E.filter(function (x) { return va(x.titulo); });
@@ -140,7 +142,7 @@
       if (ev.length) h += '<div class="bu-t">Eventos</div>' + ev.slice(0, 5).map(function (x) { return fila('🏆', x.titulo, x.fechaTxt || x.fecha || '', function () { ir('eventos'); abrirEvento(x.id); }); }).join('');
     }
     func = func.concat(sF); if (func.length) h += '<div class="bu-t">' + (q ? 'Funciones' : 'Accesos rápidos') + '</div>' + func.slice(0, 10).join('');
-    $id('buR').innerHTML = h || '<div class="muted" style="padding:20px 4px">No encontramos nada con “' + e($id('buI').value) + '”. Probá con otra palabra.</div>';
+    return h;
   }
   bt.addEventListener('click', abrirBu); $id('buI').addEventListener('input', pintarBu); bu.querySelector('.bu-c button').addEventListener('click', cerrarBu);
   function elegir(ev) { var b = ev.target.closest('[data-r]'); if (!b) return; var f = R[+b.dataset.r]; cerrarBu(); f(); }

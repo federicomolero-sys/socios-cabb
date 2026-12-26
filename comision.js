@@ -10,6 +10,27 @@ function $(id) { return document.getElementById(id); }
 function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function plata(n) { return '$ ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function sinAcentos(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/* Búsqueda que perdona: primero exacto; si no hay nada, acepta letras cambiadas, de más o de menos,
+ * y letras que suenan igual (b/v, s/c/z, y/ll, h muda). El resultado lleva .parecido = true. */
+function comoSuena(t) { return t.replace(/ch/g, '#').replace(/h/g, '').replace(/ll/g, 'y').replace(/v/g, 'b').replace(/qu(?=[ei])/g, 'k').replace(/c(?=[ei])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/g(?=[ei])/g, 'j').replace(/w/g, 'u').replace(/x/g, 'ks').replace(/(.)\1+/g, '$1'); }
+function pareceA(p, w) { // p: lo que escribió; w: una palabra del dato (alcanza con que coincida el comienzo)
+  p = comoSuena(p); w = comoSuena(w); if (p.length < 3) return w === p; if (w.indexOf(p) === 0) return true;
+  var max = p.length < 4 ? 0 : p.length < 8 ? 1 : 2, a = null, b = [], c, i, j; if (!max || w.length < p.length - max) return false;
+  for (j = 0; j <= w.length; j++) b[j] = j;
+  for (i = 1; i <= p.length; i++) {
+    c = [i]; for (j = 1; j <= w.length; j++) { c[j] = Math.min(b[j] + 1, c[j - 1] + 1, b[j - 1] + (p[i - 1] === w[j - 1] ? 0 : 1)); if (a && j > 1 && p[i - 1] === w[j - 2] && p[i - 2] === w[j - 1]) c[j] = Math.min(c[j], a[j - 2] + 1); }
+    a = b; b = c;
+  }
+  for (j = Math.max(1, p.length - 1); j <= Math.min(w.length, p.length + 1); j++) if (b[j] <= max) return true;
+  return false;
+}
+function filtrarTexto(lista, q, texto) {
+  q = sinAcentos(q).trim(); if (!q) return lista.slice();
+  var ps = q.split(/\s+/), r = lista.filter(function (x) { var t = sinAcentos(texto(x)); return ps.every(function (p) { return t.indexOf(p) >= 0; }); });
+  if (r.length || !/[a-zñ]{3}/.test(q)) return r;
+  r = lista.filter(function (x) { var t = sinAcentos(texto(x)).split(/[^a-z0-9ñ]+/).filter(String); return ps.every(function (p) { return t.some(function (w) { return w.indexOf(p) >= 0 || pareceA(p, w); }); }); });
+  r.parecido = r.length > 0; return r;
+}
 function msg(err) { return String((err && err.message) || err).replace(/^(Error|Exception):\s*/, ''); }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 
@@ -150,16 +171,16 @@ function pintarSocios() {
     if (filtro === 'inactivos' && s.estado === 'Activo') return false;
     if (!q) return true;
     if (/^\d+$/.test(q)) return String(s.nro) === q || s.dni.indexOf(q) === 0;
-    var t = sinAcentos(s.apellido + ' ' + s.nombre + ' ' + s.nombre + ' ' + s.apellido);
-    return q.split(/\s+/).every(function (p) { return t.indexOf(p) >= 0; });
+    return true;
   });
+  if (q && !/^\d+$/.test(q)) lista = filtrarTexto(lista, q, function (s) { return s.apellido + ' ' + s.nombre + ' ' + s.nombre + ' ' + s.apellido; });
   $('sCuenta').textContent = lista.length + (lista.length === 1 ? ' socio' : ' socios');
-  $('sLista').innerHTML = lista.length ? lista.map(function (s) {
+  $('sLista').innerHTML = (lista.parecido ? '<div class="muted" style="padding:2px 4px 8px">No hay ningún “' + esc($('sBuscar').value.trim()) + '”. ¿Buscabas…?</div>' : '') + (lista.length ? lista.map(function (s) {
     var ini = (s.apellido.charAt(0) + s.nombre.charAt(0)).toUpperCase();
     return '<div class="socio" data-nro="' + esc(s.nro) + '"><div class="av">' + esc(ini) + '</div><div class="info">' +
       '<div class="n">' + esc(s.apellido) + ', ' + esc(s.nombre) + '</div><div class="d">Nº ' + esc(s.nro) + ' · DNI ' + esc(s.dni) + '</div></div>' +
       estadoHtml(s) + '</div>';
-  }).join('') : '<div class="muted" style="text-align:center;padding:20px">No hay socios con ese criterio.</div>';
+  }).join('') : '<div class="muted" style="text-align:center;padding:20px">No hay socios con ese criterio.</div>');
 }
 $('sBuscar').addEventListener('input', pintarSocios);
 $('sChips').addEventListener('click', function (ev) {

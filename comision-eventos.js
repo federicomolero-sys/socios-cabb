@@ -155,7 +155,7 @@
       if (!e.pasado) return false;
       if (anio && anioDe(e) !== anio) return false;
       if (mes && mesDe(e) !== mes) return false;
-      if (q && sinAcentos(e.titulo).indexOf(q) < 0) return false;
+      if (q && !filtrarTexto([e], q, function (x) { return x.titulo; }).length) return false;
       return true;
     });
     var validos = lista.filter(function (e) { return e.estado !== 'Cancelado'; });
@@ -274,9 +274,10 @@
     var r = listaSocios.filter(function (s) {
       if (s.estado === 'Baja') return false;
       if (/^\d+$/.test(q)) return String(s.nro) === q || s.dni.indexOf(q) === 0;
-      var t = sinAcentos(s.apellido + ' ' + s.nombre + ' ' + s.nombre + ' ' + s.apellido);
-      return q.split(/\s+/).every(function (p) { return t.indexOf(p) >= 0; });
-    }).slice(0, 6);
+      return true;
+    });
+    if (!/^\d+$/.test(q)) r = filtrarTexto(r, q, function (s) { return s.apellido + ' ' + s.nombre + ' ' + s.nombre + ' ' + s.apellido; });
+    r = r.slice(0, 6);
     $('anRes').innerHTML = r.map(function (s) { return '<div class="resultado" data-nro="' + esc(s.nro) + '"><b>' + esc(s.apellido) + ', ' + esc(s.nombre) + '</b> · Nº ' + esc(s.nro) + '</div>'; }).join('') ||
       '<div class="muted" style="margin-top:6px">Sin resultados.</div>';
   }

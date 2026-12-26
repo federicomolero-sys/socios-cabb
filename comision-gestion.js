@@ -87,7 +87,7 @@
       if (!ev.target.classList.contains('sel-buscar')) return;
       var q = sinAcentos(ev.target.value.trim()), res = cont.querySelector('.sel-res');
       if (!q) { res.classList.add('oculto'); return; }
-      var m = OP.socios.filter(function (s) { return est.sel.indexOf(s.nro) < 0 && (s.nro === q || sinAcentos(s.nombre).indexOf(q) >= 0); }).slice(0, 8);
+      var m = OP.socios.filter(function (s) { return est.sel.indexOf(s.nro) < 0; }); m = (/^\d+$/.test(q) ? m.filter(function (s) { return s.nro === q; }) : filtrarTexto(m, q, function (s) { return s.nombre; })).slice(0, 8);
       res.innerHTML = m.length ? m.map(function (s) { return '<div data-elegir="' + esc(s.nro) + '">' + esc(s.nombre) + ' <span class="muted">Nº ' + esc(s.nro) + (s.estado !== 'Activo' ? ' · ' + esc(s.estado) : '') + '</span></div>'; }).join('') : '<div class="muted">Sin resultados</div>';
       res.classList.remove('oculto');
     });

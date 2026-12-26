@@ -128,7 +128,7 @@
   }
   function lista() {
     var q = sinAcentos($id('fgBus').value).trim(), ap = F.integrantes.map(function (n) { var s = socio(n); return s ? apellido1(s) : ''; });
-    var l = SO.filter(function (s) { return s.estado !== 'Baja' && F.integrantes.indexOf(String(s.nro)) < 0 && (q ? String(s.nro) === q || q.split(/\s+/).every(function (p) { return sinAcentos(s.nombre + ' ' + s.apellido).indexOf(p) >= 0; }) : ap.length ? ap.indexOf(apellido1(s)) >= 0 : true); });
+    var l = SO.filter(function (s) { return s.estado !== 'Baja' && F.integrantes.indexOf(String(s.nro)) < 0 && (/^\d+$/.test(q) ? String(s.nro) === q : q ? true : ap.length ? ap.indexOf(apellido1(s)) >= 0 : true); }); if (q && !/^\d+$/.test(q)) l = filtrarTexto(l, q, function (s) { return s.nombre + ' ' + s.apellido; });
     $id('fgLis').classList.toggle('oculto', !l.length && !q);
     $id('fgLis').innerHTML = l.slice(0, 40).map(function (s) { var f = familiaDe(s.nro); return '<button type="button" data-suma="' + e(s.nro) + '"><span class="tilde"></span><span>' + e(s.apellido + ', ' + s.nombre) + '<small>Nº ' + e(s.nro) + (f && f.nombre !== F.anterior ? ' · ahora en ' + e(f.nombre) : '') + '</small></span></button>'; }).join('') || '<div class="muted" style="padding:12px">No hay socios con ese nombre.</div>';
   }

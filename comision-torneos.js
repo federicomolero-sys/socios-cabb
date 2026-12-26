@@ -161,7 +161,7 @@
   }
   function elegirJugador(tit, l, fn) {
     var c = abrirHojaC(tit, '<input id="ejB" type="search" placeholder="Buscar" autocomplete="off"><div id="ejL" style="margin-top:8px"></div>', function (ev) { var x = ev.target.closest('[data-ej]'); if (x) fn(l[Number(x.dataset.ej)]); });
-    function p() { var q = sinAcentos($id('ejB').value).trim(); $id('ejL').innerHTML = l.map(function (x, i) { return !q || sinAcentos(x.n).indexOf(q) >= 0 ? '<button type="button" class="cj-mov" data-ej="' + i + '"><span class="i"><b>' + e(x.n) + '</b>' + (x.sub ? '<span>' + e(x.sub) + '</span>' : '') + '</span></button>' : ''; }).join('') || '<div class="cj-vac">Sin resultados</div>'; }
+    function p() { var v = filtrarTexto(l, $id('ejB').value, function (x) { return x.n; }); $id('ejL').innerHTML = l.map(function (x, i) { return v.indexOf(x) >= 0 ? '<button type="button" class="cj-mov" data-ej="' + i + '"><span class="i"><b>' + e(x.n) + '</b>' + (x.sub ? '<span>' + e(x.sub) + '</span>' : '') + '</span></button>' : ''; }).join('') || '<div class="cj-vac">Sin resultados</div>'; }
     c.querySelector('#ejB').oninput = p; p();
   }
   function elegirSocio(k, n, luego) {

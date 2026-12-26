@@ -381,7 +381,7 @@
     document.getElementById('caBus').oninput = function () {
       var q = sinAcentos(this.value.trim()), res = document.getElementById('caRes');
       if (!q) { res.classList.add('oculto'); return; }
-      var m = D.socios.filter(function (s) { return s.nro === q || sinAcentos(s.nombre).indexOf(q) >= 0; }).slice(0, 8);
+      var m = (/^\d+$/.test(q) ? D.socios.filter(function (s) { return s.nro === q; }) : filtrarTexto(D.socios, q, function (s) { return s.nombre; })).slice(0, 8);
       res.innerHTML = m.length ? m.map(function (s) { return '<div data-nro="' + esc(s.nro) + '">' + esc(s.nombre) + ' <span class="muted">Nº ' + esc(s.nro) + '</span></div>'; }).join('') : '<div class="muted">Sin resultados</div>';
       res.classList.remove('oculto');
     };
@@ -459,7 +459,7 @@
         } }]);
       var pintar = function () {
         var q = sinAcentos(document.getElementById('gsBus').value.trim());
-        document.getElementById('gsLis').innerHTML = r.socios.filter(function (s) { return !q || s.nro === q || sinAcentos(s.nombre).indexOf(q) >= 0; }).map(function (s) {
+        document.getElementById('gsLis').innerHTML = (/^\d+$/.test(q) ? r.socios.filter(function (s) { return s.nro === q; }) : filtrarTexto(r.socios, q, function (s) { return s.nombre; })).map(function (s) {
           return '<label class="chk" style="border-top:1px solid var(--linea);margin:0;padding:8px 0"><input type="checkbox" value="' + esc(s.nro) + '"' + (sel[s.nro] ? ' checked' : '') + '> ' + esc(s.nombre) +
             ' <span class="muted">Nº ' + esc(s.nro) + (s.genero ? ' · ' + esc(s.genero) : '') + (s.edad !== null ? ' · ' + s.edad + ' años' : '') + (s.estado !== 'Activo' ? ' · ' + esc(s.estado) : '') + '</span></label>';
         }).join('') || '<div class="muted" style="padding:8px 0">Sin resultados</div>';
