@@ -202,37 +202,6 @@ document.addEventListener('visibilitychange', function () {
   }
 });
 
-/* ---------- Instalación ---------- */
-var eventoInstalar = null;
-function yaInstalada() {
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-}
-function bannerDescartado() { try { return localStorage.getItem('socios_no_instalar') === '1'; } catch (e) { return false; } }
-
-window.addEventListener('beforeinstallprompt', function (e) {
-  e.preventDefault();
-  eventoInstalar = e;
-  if (!yaInstalada() && !bannerDescartado()) $('bInstalar').classList.remove('oculto');
-});
-$('bInstalarOk').addEventListener('click', function () {
-  if (eventoInstalar) {
-    eventoInstalar.prompt();
-    eventoInstalar.userChoice.then(function () { eventoInstalar = null; $('bInstalar').classList.add('oculto'); });
-  } else {
-    $('tInstalar').innerHTML = 'Tocá <b>Compartir</b> <span aria-hidden="true">⬆︎</span> y después <b>Agregar a inicio</b>.';
-    $('bInstalarOk').classList.add('oculto');
-  }
-});
-$('bInstalarNo').addEventListener('click', function () {
-  $('bInstalar').classList.add('oculto');
-  try { localStorage.setItem('socios_no_instalar', '1'); } catch (e) {}
-});
-// iPhone/iPad: Safari no avisa, mostramos la ayuda nosotros
-if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !yaInstalada() && !bannerDescartado()) {
-  $('bInstalar').classList.remove('oculto');
-}
-window.addEventListener('appinstalled', function () { $('bInstalar').classList.add('oculto'); });
-
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }

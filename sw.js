@@ -1,11 +1,12 @@
 // Service worker: guarda la "cáscara" de la app para que abra rápido.
 // Los datos de los socios NUNCA se guardan: siempre se piden al servidor.
-const VERSION = 'socios-cabb-v35';
+const VERSION = 'socios-cabb-v36';
 const API_URL = 'https://script.google.com/macros/s/AKfycbz6MBX6o76Dno-xnLE1PtckRpIqfLbuaZ7VbjCjXEuwnreJOD_wJYgCZ9hWd848Ij8/exec';
 const ARCHIVOS = [
   './',
   './index.html',
   './app.js',
+  './instalar.js',
   './velocidad.js',
   './manifest.webmanifest',
   './icon-192.png',
