@@ -259,7 +259,7 @@
 
   /* ================= Planes anuales / semestrales ================= */
   function vPlanes() {
-    var c = cuerpo('<div class="card"><h3>Planes de pago adelantado</h3><div id="gpLista"><div class="muted">Cargando…</div></div></div>' +
+    var c = cuerpo('<div class="card"><h3>Pagar meses por adelantado</h3><div id="gpAde"><div class="muted">Cargando…</div></div></div><div class="card"><h3>Planes con descuento</h3><div id="gpLista"><div class="muted">Cargando…</div></div></div>' +
       '<div class="card" id="gpForm"><h3 id="gpTit">Nuevo plan</h3>' +
       '<div class="pestanas" id="gpTipo"><button type="button" data-t="Anual" class="on">Anual (12 meses)</button><button type="button" data-t="Semestral">Semestral (6 meses)</button></div>' +
       '<div class="fila2"><div><label>Cubre desde</label><input id="gpDesde" type="month"></div><div><label>Descuento (%)</label><input id="gpDesc" type="number" min="0" max="99" step="1" value="10"></div></div>' +
@@ -271,6 +271,11 @@
       '<div class="error" id="gpErr"></div>' +
       '<p class="muted">Al socio le aparece como oferta en su app, con el total y lo que ahorra. Cuando avisa que pagó, la confirmás en Avisos y se registran todos los meses juntos.</p></div>');
     var tipo = 'Anual', editId = null;
+    api('adminAdelanto', token).then(function (a) {
+      var d = q('#gpAde'); if (!d) return;
+      d.innerHTML = '<p class="muted" style="margin-top:0">El socio elige en su app cuántos meses paga juntos, al valor de hoy y sin descuento. Cuando avisa, lo confirmás en Avisos.</p><label class="chk"><input type="checkbox" id="gpAdeSi"' + (a.activo ? ' checked' : '') + '> Los socios pueden pagar por adelantado</label><label for="gpAdeMax">Hasta cuántos meses</label><input id="gpAdeMax" type="number" min="1" max="24" step="1" value="' + a.max + '"><button type="button" class="btn sec" id="gpAdeOk">Guardar</button><div class="error" id="gpAdeE"></div>';
+      q('#gpAdeOk').onclick = function () { var b = this; q('#gpAdeE').textContent = ''; ocupado(b, true, 'Guardando…'); api('adminAdelantoGuardar', token, { activo: q('#gpAdeSi').checked, max: q('#gpAdeMax').value }).then(function () { toast('Guardado'); }).catch(function (e) { q('#gpAdeE').textContent = msg(e); }).then(function () { ocupado(b, false); }); };
+    }).catch(function (e) { var d = q('#gpAde'); if (d) d.innerHTML = '<div class="error">' + esc(msg(e)) + '</div>'; });
     var sel = selectorAlcance(q('#gpAlc'), ['Todos', 'Grupos', 'Familias', 'Categorías', 'Géneros', 'Socios'], { alcance: 'Todos' });
     function defaults(t) {
       var h = new Date(), y = h.getFullYear();

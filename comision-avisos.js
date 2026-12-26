@@ -18,7 +18,7 @@
     return vivoTodos([traer('adminAvisos', ver('cobros')), traer('adminAvisosEventos', ver('cobros') || ver('eventos')), traer('adminAvisosClases', ver('clases') || ver('misclases'))]).then(function (r) {
       if (n !== pedido) return;
       L = (r[0] || []).map(function (a) {
-        var g = { Plan: 'Planes de pago', Familia: 'Pagos de familias' }[a.tipo] || 'Cuotas';
+        var g = { Plan: 'Planes de pago', Adelanto: 'Cuotas por adelantado', Familia: 'Pagos de familias' }[a.tipo] || 'Cuotas';
         return { k: 'c' + a.fila, tipo: a.tipo || 'Cuota', g: g, ic: a.tipo === 'Familia' ? '👪' : '💳', nombre: a.socio, nro: a.nro, que: a.periodo, monto: a.montoTxt, medio: a.medio, fecha: a.fecha, com: a.comentario, comp: a.comprobante, fila: a.fila, nada: a.cuotas === 0 };
       }).concat((r[1] || []).map(function (a) {
         return { k: 'e' + a.id, tipo: 'Evento', g: 'Eventos', ic: '🏆', nombre: a.nombre, nro: a.nro, que: a.evento, monto: a.montoTxt, medio: a.medio, com: a.comentario, comp: a.comprobante, id: a.id };
@@ -66,14 +66,14 @@
     var uno = l.length === 1;
     preguntar({ txt: (uno ? 'Se registra el pago de <b>' + e(l[0].nombre) + '</b>: ' + e(l[0].que) + (l[0].monto ? ', ' + e(l[0].monto) : '') + '.' : 'Se registran <b>' + l.length + ' pagos</b>, cada uno con el medio que informó el socio.') + ' ¿Viste que la plata llegó?', si: 'Sí, registrar' }).then(function () {
       toast('Registrando…'); var h = hoyIso();
-      return mandar([['adminConfirmarAvisos', de(l, ['Cuota', 'Plan', 'Familia']).map(function (x) { return x.fila; })], ['adminPagoInscripcion', de(l, ['Evento']).map(function (x) { return [x.id, x.medio || 'Transferencia', h]; })],
+      return mandar([['adminConfirmarAvisos', de(l, ['Cuota', 'Plan', 'Adelanto', 'Familia']).map(function (x) { return x.fila; })], ['adminPagoInscripcion', de(l, ['Evento']).map(function (x) { return [x.id, x.medio || 'Transferencia', h]; })],
         ['adminPagoClase', de(l, ['Clase']).map(function (x) { return [x.ids, x.medio || 'Transferencia', h]; })]]);
     }).then(fin(l, 'pago registrado', 'pagos registrados')).catch(mal);
   }
   function rechazar(l) {
-    preguntar({ borrar: true, txt: (l.length === 1 ? 'El aviso de <b>' + e(l[0].nombre) + '</b> se rechaza' : 'Se rechazan <b>' + l.length + ' avisos</b>') + ': queda la deuda y le avisamos al socio que lo revise.', si: 'Sí, no llegó' }).then(function () {
+    preguntar({ borrar: true, txt: (l.length === 1 ? 'El aviso de <b>' + e(l[0].nombre) + '</b> se rechaza' : 'Se rechazan <b>' + l.length + ' avisos</b>') + ': no se registra ningún pago y le avisamos al socio que lo revise.', si: 'Sí, no llegó' }).then(function () {
       toast('Guardando…');
-      return mandar([['adminResolverAviso', de(l, ['Cuota', 'Plan', 'Familia']).map(function (x) { return [x.fila, 'Rechazado']; })], ['adminRechazarPagoEvento', de(l, ['Evento']).map(function (x) { return [x.id]; })], ['adminRechazarAvisoClase', de(l, ['Clase']).map(function (x) { return [x.ids]; })]]);
+      return mandar([['adminResolverAviso', de(l, ['Cuota', 'Plan', 'Adelanto', 'Familia']).map(function (x) { return [x.fila, 'Rechazado']; })], ['adminRechazarPagoEvento', de(l, ['Evento']).map(function (x) { return [x.id]; })], ['adminRechazarAvisoClase', de(l, ['Clase']).map(function (x) { return [x.ids]; })]]);
     }).then(fin(l, 'aviso rechazado', 'avisos rechazados')).catch(mal);
   }
   function detalle(x) {

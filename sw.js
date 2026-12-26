@@ -1,6 +1,6 @@
 // Service worker: guarda la "cáscara" de la app para que abra rápido.
 // Los datos de los socios NUNCA se guardan: siempre se piden al servidor.
-const VERSION = 'socios-cabb-v37';
+const VERSION = 'socios-cabb-v38';
 const API_URL = 'https://script.google.com/macros/s/AKfycbz6MBX6o76Dno-xnLE1PtckRpIqfLbuaZ7VbjCjXEuwnreJOD_wJYgCZ9hWd848Ij8/exec';
 const ARCHIVOS = [
   './',
@@ -28,6 +28,7 @@ const ARCHIVOS = [
   './socio-orden.js',
   './tablero.js',
   './socio-ajedrez.js',
+  './socio-adelanto.js',
   './socio-datos.js',
   './comision-mejoras.js',
   './socio-cumple.js',
@@ -97,6 +98,7 @@ self.addEventListener('push', (e) => {
       .then((r) => r.json())
       .then((r) => (r && r.ok && r.data) || generico)
       .catch(() => generico)
+      .then((n) => { self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => l.forEach((c) => c.postMessage({ tipo: 'novedad' }))); return n; })
       .then((n) => self.registration.showNotification(n.titulo, {
         body: n.cuerpo, icon: 'icon-192.png', badge: 'favicon-32.png', tag: n.tag || 'cabb', renotify: true, data: { url: n.url || './' }
       }))
@@ -109,7 +111,7 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
       const abierta = lista.find((c) => c.url.indexOf(self.registration.scope) === 0 && !/comision/.test(c.url));
-      if (abierta) return abierta.focus();
+      if (abierta) { abierta.postMessage({ tipo: 'abrir', url: destino }); return abierta.focus(); }
       return self.clients.openWindow(destino);
     })
   );

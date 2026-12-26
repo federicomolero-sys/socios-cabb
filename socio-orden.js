@@ -205,6 +205,7 @@
 
     // Novedades del inicio
     var nov = [];
+    if (window.desafioHoy) nov.push({ sec: 'ajedrez', ic: '⚔️', t: window.desafioHoy.t, s: window.desafioHoy.s, des: true });
     if (hayEv) {
       var ev = bEv.querySelector('.ev');
       var tit = ev ? ev.querySelector('.ev-tit') : null;
@@ -227,7 +228,7 @@
     if (visible(porId('bOfertas'))) nov.push({ sec: 'cuotas', ic: '💸', t: 'Plan de cuotas con descuento', s: 'Pagá varios meses juntos y ahorrá' });
     setOculto(cNov, !nov.length);
     setHTML(novLista, nov.map(function (n) {
-      return '<div class="nov" data-sec="' + n.sec + '" role="button" tabindex="0"><div class="ic">' + n.ic + '</div><div class="tx"><b>' + esc(n.t) + '</b><span>' + esc(n.s) + '</span></div><div class="fl">›</div></div>';
+      return '<div class="nov"' + (n.des ? ' data-des="1"' : '') + ' data-sec="' + n.sec + '" role="button" tabindex="0"><div class="ic">' + n.ic + '</div><div class="tx"><b>' + esc(n.t) + '</b><span>' + esc(n.s) + '</span></div><div class="fl">›</div></div>';
     }).join(''));
 
     // Perfil
@@ -239,7 +240,7 @@
       '<dt>Estado</dt><dd>' + esc(d.estado === 'Activo' ? (d.alDia ? 'Activo, al día' : 'Activo, con cuotas pendientes') : d.estado) + '</dd></dl>' +
       '');
   }
-  novLista.addEventListener('click', function (ev) { var n = ev.target.closest('.nov'); if (n) ir(n.dataset.sec); });
+  novLista.addEventListener('click', function (ev) { var n = ev.target.closest('.nov'); if (n && n.dataset.des && window.verDesafios) verDesafios(); else if (n) ir(n.dataset.sec); });
   novLista.addEventListener('keydown', function (ev) { var n = ev.target.closest('.nov'); if (n && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ir(n.dataset.sec); } });
 
   // Repintar cuando cambie algo del panel (sin entrar en bucle con lo nuestro)
