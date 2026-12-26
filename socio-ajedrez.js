@@ -12,13 +12,13 @@
     '.aj-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.aj-kp div{background:var(--crema);border-radius:10px;padding:10px 4px;text-align:center;font-size:12px;color:var(--gris)}.aj-kp b{display:block;font-size:20px;color:var(--verde)}.aj-fr{border-left:3px solid #c9a85a;padding:2px 0 2px 12px;font-family:Georgia,serif;font-size:16px;line-height:1.45}.aj-fr small{display:block;font:12.5px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;color:var(--gris);margin-top:6px}' +
     '.aj-ev{height:10px;border-radius:6px;background:#2b2b2b;overflow:hidden;margin:12px 0 6px}.aj-ev i{display:block;height:100%;background:#f3ecd9;transition:width .25s}.aj-l{font-size:14px;line-height:1.6;min-height:44px}.aj-cr{font-size:11.5px;color:var(--gris);margin-top:10px}';
   document.head.appendChild(css);
-  caja.insertAdjacentHTML('beforeend', '<div class="card" id="ajP"></div><div class="card oculto" id="ajM"></div><div class="card oculto" id="ajL"></div><div class="card" id="ajA"><h2>🔍 Analizar una posición</h2><div class="muted">Mové las piezas o pegá una partida, y el motor te dice cuál es la mejor jugada.</div><button type="button" class="btn sec" id="ajAb">Abrir el tablero</button></div>');
+  caja.insertAdjacentHTML('beforeend', '<div class="card" id="ajP"></div><div class="card oculto" id="ajM"></div><div class="card oculto" id="ajL"></div><div class="card" id="ajA"><h2>🔍 Analizar una posición</h2><div class="muted">Arrastrá las piezas o pegá una partida, y el motor te dice cuál es la mejor jugada.</div><button type="button" class="btn sec" id="ajAb">Abrir el tablero</button></div>');
   var enJuego = false, D = null, T = null, pedido = 0;
 
   /* ---------- Un problema: sirve para el del día y para practicar ---------- */
   function montar(cont, p, fin) {
     var paso = 0, err = 0; if (cont.id === 'ajPc') enJuego = false; var listo = false, bl = p.fen.split(' ')[1] === 'w';
-    cont.innerHTML = '<div class="aj-tb"></div><div class="aj-m" role="status">Juegan las ' + (bl ? 'blancas' : 'negras') + '. Encontrá la mejor jugada.</div><div class="aj-b"><button type="button" data-p="pista">💡 Pista</button><button type="button" data-p="sol">Ver la solución</button></div>';
+    cont.innerHTML = '<div class="aj-tb"></div><div class="aj-m" role="status">Juegan las ' + (bl ? 'blancas' : 'negras') + '. Encontrá la mejor jugada.</div><div class="muted" style="text-align:center">Arrastrá la pieza, o tocala y después tocá la casilla.</div><div class="aj-b"><button type="button" data-p="pista">💡 Pista</button><button type="button" data-p="sol">Ver la solución</button></div>';
     var m = cont.querySelector('.aj-m'), bot = cont.querySelector('.aj-b');
     function dice(t, c) { m.textContent = t; m.className = 'aj-m ' + (c || ''); }
     function partes(u) { return { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.slice(4) || undefined }; }
