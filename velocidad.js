@@ -6,8 +6,8 @@
 (function () {
   var COM = typeof VISTAS !== 'undefined', PRE = COM ? 'cabbC1|' : 'cabbS1|', DIAS = 3 * 864e5, FRESCO = 15000;
   var GUARDA = {}, LEE = {}, FIRME = { adminFicha: 1, adminEvento: 1, adminAlumnosClases: 1 };
-  (COM ? 'adminTablero adminInicio adminSocios adminFicha adminAvisos adminAvisosEventos adminAvisosClases adminEventos adminEvento adminClases adminAlumnosClases adminBeneficios adminTorneos adminTorneo adminCircuito adminAuspiciantes adminFamilias adminGrupos adminCaja adminCategorias adminCategoriasDet adminRecibos adminEstadisticas'
-    : 'datos eventos torneosSocio torneoSocio circuitoSocio clubSocio socioDocumentos misEventosPasados').split(' ').forEach(function (a) { GUARDA[a] = LEE[a] = 1; });
+  (COM ? 'adminTablero adminInicio adminSocios adminFicha adminAvisos adminAvisosEventos adminAvisosClases adminEventos adminEvento adminClases adminAlumnosClases adminBeneficios adminTorneos adminTorneo adminCircuito adminAuspiciantes adminFamilias adminGrupos adminCaja adminCategorias adminCategoriasDet adminRecibos adminEstadisticas adminCambiosDatos adminAjedrez adminCierre'
+    : 'datos eventos torneosSocio torneoSocio circuitoSocio clubSocio socioDocumentos misEventosPasados ajedrezSocio agendaSocio misDatos').split(' ').forEach(function (a) { GUARDA[a] = LEE[a] = 1; });
   // Otras consultas: no se guardan, pero tampoco obligan a descartar lo guardado
   'adminMisPermisos adminUsuarios adminSociosDeGrupo adminCanales adminComprobante adminOpcionesGestion adminPlanes adminSanciones adminCajaCategorias adminMorosidad adminPadron adminCopias adminRecibosConfig adminRecargos adminCumple adminCumpleSocio adminDocumentos adminEstatutoSocio adminLicencias adminCadetes adminVitalicios adminIngreso adminTextosFicha adminFichaImprimir adminSuscriptos adminRegistro adminReporte adminRecibo adminPorQR cumpleSocio recibo guardarSuscripcion borrarSuscripcion'
     .split(' ').forEach(function (a) { LEE[a] = 1; });

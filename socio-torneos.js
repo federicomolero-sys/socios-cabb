@@ -60,6 +60,7 @@
       (l.length > 1 ? '<div class="to-tb">' + l.map(function (x) { return '<button type="button" data-tt="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' : '<div style="height:12px"></div>') + (c ? '' : T.banner(d) + T.info(d)) + (yo ? '<div class="to-yo">♟️ ' + yo + '</div>' : '') + h +
       (!c && d.link ? '<p class="muted" style="margin-top:14px">Datos de <a href="' + e(d.link) + '" target="_blank" rel="noopener">Chess-Results</a>, el sitio donde se publica el torneo.</p>' : '') + '</div>';
   }
+  window.abrirTorneoSocio = abrir;
   function abrirFichaAus(a) {
     if (!(a.info || a.direccion || a.telefono || a.whatsapp || a.instagram || a.facebook || a.web)) return;
     var f = document.createElement('div'); f.className = 'to-au'; f.innerHTML = '<div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:19px;color:var(--verde)">' + e(a.nombre) + '</b><button type="button" data-x="1" aria-label="Cerrar" style="border:0;background:var(--crema);border-radius:50%;width:38px;height:38px;font-size:16px">✕</button></div>' + T.fichaAus(a) + '</div>';

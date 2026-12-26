@@ -7,9 +7,9 @@
 
   var GRUPOS = [
     { t: '💳 Cuotas y cobranza', d: 'Valores, vencimientos, generación de cuotas y deudas', r: [/^Cuotas$/, /Categorías y cuotas/, /Vencimiento, recargos/, /Cuota de ingreso/, /Recordatorios/, /Morosidad/, /Comprobantes de pago/] },
-    { t: '👥 Socios', d: 'Grupos, descuentos, sanciones y reglas del Estatuto', r: [/Familias y grupos/, /Descuentos y sanciones/, /Estatuto: licencias/] },
-    { t: '♟️ Actividades', d: 'Clases, profesores y beneficios', r: [/^Clases$/, /Beneficios en locales/] },
-    { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Caja de tesorería/, /^Recibos$/, /^Reportes$/, /^Estadísticas$/] },
+    { t: '👥 Socios', d: 'Grupos, descuentos, sanciones y reglas del Estatuto', r: [/Familias y grupos/, /Cambios de datos/, /Descuentos y sanciones/, /Estatuto: licencias/] },
+    { t: '♟️ Actividades', d: 'Clases, profesores y beneficios', r: [/^Clases$/, /Problema del día/, /Beneficios en locales/] },
+    { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Cierre de mes/, /Caja de tesorería/, /^Recibos$/, /^Reportes$/, /^Estadísticas$/] },
     { t: '🗳️ Asamblea y documentos', d: 'Padrón, estatuto y ficha de inscripción', r: [/Padrón de socios/, /Documentos del Círculo/, /Ficha de inscripción/] },
     { t: '📣 Comunicación', d: 'Avisos a la app y por mail, y saludos', r: [/Mandar un aviso a los socios/, /Avisos automáticos/, /Saludo de cumpleaños/] },
     { t: '🔐 Cuenta y seguridad', d: 'Usuarios, tu clave, actividad del panel y copias', r: [/Usuarios y permisos/, /Cambiar mi clave/, /Actividad reciente/, /Copias de seguridad/] }
@@ -20,6 +20,7 @@
     [/^Cuotas$/, '🗓️', 'Generar cuotas de un mes', 'Si ya existen, no se duplican'], [/Categorías y cuotas/, '📂', '', 'Cuánto paga cada categoría'], [/Vencimiento, recargos/, '⏰', 'Vencimiento y recargos', 'Fechas, recargos y altas a mitad de mes'],
     [/Cuota de ingreso/, '🚪', '', 'Lo que paga un socio nuevo'], [/Recordatorios/, '🔔', 'Mandar recordatorios', 'A los que deben o están por vencer'], [/Morosidad/, '🚨', '', 'Quiénes deben y avisos de deuda'], [/Comprobantes de pago/, '🧾', '', 'Si salen solos al registrar un pago'],
     [/Familias y grupos/, '👪', '', 'Quién paga por quién, y descuentos'], [/Descuentos y sanciones/, '⚖️', '', 'Bonificaciones, multas, suspensiones y planes'], [/Estatuto: licencias/, '📜', 'Reglas del Estatuto', 'Licencias, cadetes y vitalicios'],
+    [/Cambios de datos/, '📇', '', 'Lo que los socios corrigieron desde su app'], [/Problema del día/, '🧩', '', 'Lo que ven en Mi ajedrez'], [/Cierre de mes/, '✅', '', 'Paso a paso, para no olvidarse nada'],
     [/^Clases$/, '♟️', '', 'Cursos, alumnos, profesores y pagos'], [/Beneficios en locales/, '🎁', '', 'Cupones en comercios adheridos'],
     [/Caja de tesorería/, '💰', 'Caja', 'Gastos, ingresos, planilla y saldo'], [/^Recibos$/, '✍️', '', 'Hacer, imprimir y buscar recibos'], [/^Reportes$/, '📊', '', 'Bajar a Excel o PDF'],
     [/^Estadísticas$/, '📈', '', 'Socios, cobros, clases y eventos en gráficos'], [/Usuarios y permisos/, '👑', '', 'Quién entra y qué puede hacer cada uno'],

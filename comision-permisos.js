@@ -19,7 +19,7 @@
   function alguno(l) { return !l || l.split(' ').some(window.tiene); }
   // Renglones de "Más" (por su título) y qué permiso piden
   var FILAS = [[/Usuarios y permisos/, 'super'], [/^Cuotas$|Recordatorios|Morosidad/, 'cobros'], [/Categorías y cuotas|Vencimiento, recargos|Cuota de ingreso|Comprobantes de pago|Beneficios en|Documentos del|Ficha de inscripción|Avisos automáticos|Copias de/, 'config'],
-    [/Familias y grupos|Descuentos y sanciones/, 'socios'], [/Estatuto: licencias/, 'config socios'], [/^Clases$/, 'clases misclases'], [/Caja de|^Recibos$/, 'caja'], [/^Reportes$|^Estadísticas$|Padrón de|Actividad reciente/, 'reportes'], [/Mandar un aviso/, 'avisos'], [/Saludo de/, 'config avisos']];
+    [/Familias y grupos|Descuentos y sanciones|Cambios de datos/, 'socios'], [/Problema del día/, 'eventos avisos'], [/Cierre de mes/, 'caja cobros'], [/Estatuto: licencias/, 'config socios'], [/^Clases$/, 'clases misclases'], [/Caja de|^Recibos$/, 'caja'], [/^Reportes$|^Estadísticas$|Padrón de|Actividad reciente/, 'reportes'], [/Mandar un aviso/, 'avisos'], [/Saludo de/, 'config avisos']];
   window.puedeFila = function (t) {
     var f = FILAS.filter(function (x) { return x[0].test(t); })[0]; if (!f) return true;
     return f[1] === 'super' ? !!(P && P.super) : alguno(f[1]);

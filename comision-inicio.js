@@ -51,6 +51,7 @@
   var ult = vI.querySelectorAll(':scope > .card'); ult = ult[ult.length - 1];
   if (ult) { ult.insertAdjacentHTML('beforeend', '<button type="button" class="link" id="inEst" style="margin-top:8px">Ver todas las estadísticas ›</button>'); $id('inEst').addEventListener('click', function () { volverA = 'inicio'; ir('estadisticas'); }); }
 
+  window.irSocios = irSocios;
   function irSocios(f) { ir('socios'); var c = document.querySelector('#sChips .chip[data-f="' + f + '"]'); if (c) c.click(); }
   function fila(ic, tit, sub, a, der, cl) { return '<button type="button" class="cj-mov ' + (cl || '') + '" data-in="' + e(a) + '"><span class="mg-ic">' + ic + '</span><span class="i"><b>' + tit + '</b><span>' + sub + '</span></span>' + (der || '') + '<span class="f">›</span></button>'; }
   var abierto = false, D = null;

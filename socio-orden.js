@@ -33,7 +33,7 @@
     '.vacio{text-align:center;color:var(--gris);font-size:14px;padding:26px 10px}.vacio .e{font-size:30px;display:block;margin-bottom:6px}' +
     '.perfil-d{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}.perfil-d dt{color:var(--gris)}.perfil-d dd{margin:0;font-weight:600}' +
     '#vPanel>footer{margin-top:4px}' +
-    '@media print{.tabbar{display:none}}';
+    '.tab[data-sec=beneficios]{display:none}@media print{.tabbar{display:none}}';
   document.head.appendChild(css);
 
   /* ---------------- secciones ---------------- */
@@ -42,6 +42,7 @@
     cuotas: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h4"/>',
     eventos: '<path d="M8 4h8v3a4 4 0 0 1-8 0z"/><path d="M8 5.5H5a2.5 2.5 0 0 0 3 3.2M16 5.5h3a2.5 2.5 0 0 1-3 3.2"/><path d="M12 11v4M9 20h6M10 15h4l.5 5h-5z"/>',
     clases: '<path d="M8.5 20h7M9.5 20l.8-6h3.4l.8 6"/><path d="M8.8 14h6.4"/><circle cx="12" cy="8.5" r="3"/><path d="M12 3.2v2.3M10.8 4.3h2.4"/>',
+    ajedrez: '<path d="M7 20h10"/><path d="M8 17.5h8c.3-4.6-.3-8.6-4.6-10.9L11 4.2 9.3 6.4C7 7.7 5.9 9.7 5.6 12.2l1.9 1.2 2.9-1.6c-.3 2.1-2.2 3-2.4 5.7z"/>',
     beneficios: '<path d="M4 9.5h16v3H4z"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M12 9.5V20"/><path d="M12 9.5S10.5 4.5 8 5.5 9 9.5 12 9.5zM12 9.5s1.5-5 4-4-1 4-4 4z"/>',
     perfil: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/>'
   };
@@ -49,6 +50,7 @@
     { id: 'inicio', nombre: 'Inicio' },
     { id: 'cuotas', nombre: 'Cuotas', titulo: 'Mis cuotas' },
     { id: 'eventos', nombre: 'Eventos', titulo: 'Eventos' },
+    { id: 'ajedrez', nombre: 'Ajedrez', titulo: 'Mi ajedrez' },
     { id: 'clases', nombre: 'Clases', titulo: 'Clases' },
     { id: 'beneficios', nombre: 'Beneficios', titulo: 'Beneficios' },
     { id: 'perfil', nombre: 'Perfil', titulo: 'Mi perfil' }
@@ -151,7 +153,7 @@
     }
     if (cambio) window.scrollTo(0, 0);
   }
-  window.irSeccion = ir;
+  window.irSeccion = ir; window.repintarInicio = function () { programar(); };
   window.addEventListener('popstate', function () { ir(desdeHash(), true); });
   function desdeHash() { var h = (location.hash || '').replace('#', ''); return sec[h] ? h : 'inicio'; }
 
@@ -216,6 +218,7 @@
       var esperando = porId('bClases').querySelectorAll('.cl-chip.av').length;
       nov.push({ sec: 'clases', ic: '♟', t: mias ? 'Mis clases' : 'Clases del Círculo', s: esperando ? 'Tenés un pedido esperando respuesta' : mias ? 'Horarios, próxima clase y cuotas' : 'Mirá los cursos y pedí una clase de prueba' });
     }
+    if (window.problemaHoy) nov.push({ sec: 'ajedrez', ic: '🧩', t: 'Problema del día', s: window.problemaHoy });
     if (visible(porId('bBeneficios'))) {
       var nb = porId('benLista').querySelectorAll('.cup').length;
       var bloq = porId('benLista').querySelector('.cup.bloq');
@@ -234,7 +237,7 @@
       '<dt>DNI</dt><dd>' + esc(d.dni) + '</dd>' +
       (d.socioDesde ? '<dt>Socio desde</dt><dd>' + esc(d.socioDesde) + '</dd>' : '') +
       '<dt>Estado</dt><dd>' + esc(d.estado === 'Activo' ? (d.alDia ? 'Activo, al día' : 'Activo, con cuotas pendientes') : d.estado) + '</dd></dl>' +
-      '<div class="muted" style="margin-top:10px">Si algún dato está mal, avisale a la comisión.</div>');
+      '');
   }
   novLista.addEventListener('click', function (ev) { var n = ev.target.closest('.nov'); if (n) ir(n.dataset.sec); });
   novLista.addEventListener('keydown', function (ev) { var n = ev.target.closest('.nov'); if (n && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ir(n.dataset.sec); } });
@@ -248,7 +251,7 @@
   new MutationObserver(function (muts) {
     for (var i = 0; i < muts.length; i++) {
       var t = muts[i].target;
-      if (t === cNov || cNov.contains(t) || t === cResumen || t === cDatos || cDatos.contains(t) || cResumen.contains(t) || t.tagName === 'SECTION') continue;
+      if (t === cNov || cNov.contains(t) || t === cResumen || t === cDatos || (t.closest && t.closest('#sec-ajedrez,#mdC,#agC,#ajF')) || cDatos.contains(t) || cResumen.contains(t) || t.tagName === 'SECTION') continue;
       programar(); return;
     }
   }).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-accion'] });
