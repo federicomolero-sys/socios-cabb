@@ -93,8 +93,11 @@
 
   /* ---------- Analizar ---------- */
   var W = null, tA = null, hist = [], idx = 0, espera = null, listoW = false, turnoFen = '';
-  function motor() {
-    if (W) return; try { W = new Worker('stockfish-19-lite-single.js'); } catch (x) { $id('anL').textContent = 'Este celular no puede usar el motor.'; return; }
+  // Los procesadores viejos no tienen "SIMD": ahí va la versión compatible, más lenta
+  function moderno() { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (x) { return false; } }
+  function motor(compat) {
+    if (W) return; compat = compat || !moderno(); var este; try { este = W = new Worker(compat ? 'stockfish-19-asm.js' : 'stockfish-19-lite-single.js'); } catch (x) { $id('anL').textContent = 'Este celular no puede usar el motor.'; return; }
+    setTimeout(function () { if (W !== este || listoW) return; if (!compat) { W.terminate(); W = null; motor(true); } else if ($id('anL')) $id('anL').textContent = 'El motor está tardando mucho en este equipo. Igual podés mover las piezas y repasar la partida.'; }, compat ? 40000 : 15000);
     W.onerror = function () { $id('anL').textContent = 'No se pudo cargar el motor. Fijate la conexión y volvé a abrir el tablero.'; W = null; listoW = false; };
     W.onmessage = function (m) {
       var s = String(m.data); if (s === 'uciok') { W.postMessage('isready'); return; } if (s === 'readyok') { listoW = true; if (espera) { var f = espera; espera = null; calcular(f); } return; }
@@ -116,7 +119,7 @@
   function empezar(l, i) { hist = l; ponerIdx(i || 0); }
   $id('ajAb').addEventListener('click', function () {
     var c = $id('ajA'); c.innerHTML = '<div class="aj-t"><h2>🔍 Analizar una posición</h2><button type="button" class="link" id="anX">Cerrar</button></div><div id="anT"></div><div class="aj-ev" aria-hidden="true"><i id="anE" style="width:50%"></i></div><div class="aj-l" id="anL" role="status"></div><div class="aj-b"><button type="button" id="anA" aria-label="Jugada anterior">◀</button><button type="button" id="anS" aria-label="Jugada siguiente">▶</button><button type="button" id="anG">Girar</button><button type="button" id="anI">Inicio</button></div>' +
-      '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--verde2);font-size:14px">Pegar una partida o posición</summary><textarea id="anP" rows="4" style="margin-top:8px;font-size:14px" placeholder="1. e4 e5 2. Nf3… o una posición FEN"></textarea><button type="button" class="btn sec" id="anC" style="margin-top:8px">Cargar</button><div class="error" id="anR"></div></details><div class="aj-cr">Motor Stockfish 19, corre en tu celular. Software libre (GPL v3): <a href="stockfish-licencia.txt" target="_blank">licencia</a> y <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">código</a>.</div>';
+      '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--verde2);font-size:14px">Pegar una partida o posición</summary><textarea id="anP" rows="4" style="margin-top:8px;font-size:14px" placeholder="1. e4 e5 2. Nf3… o una posición FEN"></textarea><button type="button" class="btn sec" id="anC" style="margin-top:8px">Cargar</button><div class="error" id="anR"></div></details><div class="aj-cr">Motor Stockfish 19, corre en tu propio equipo. Software libre (GPL v3): <a href="stockfish-licencia.txt" target="_blank">licencia</a> y <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">código</a>.</div>';
     var ini = new AjedrezReglas.Chess().fen();
     tA = Tablero($id('anT'), { fen: ini, despues: function (m) { hist = hist.slice(0, idx + 1); hist.push({ f: tA.g.fen(), u: [m.from, m.to] }); idx++; verPos(); } });
     motor(); empezar([{ f: ini }]);
