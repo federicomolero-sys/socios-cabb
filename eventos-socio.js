@@ -49,8 +49,9 @@
 
   function cargar() {
     if (!token) return;
-    api('eventos', token).then(function (l) { eventos = l; pintar(); }).catch(function () {});
+    return api('eventos', token).then(function (l) { eventos = l; pintar(); }).catch(function () {});
   }
+  window.cargarEventos = function () { return Promise.resolve(cargar()); };
 
   function pintar() {
     var c = document.getElementById('bEventos');
@@ -64,12 +65,14 @@
     document.getElementById('evLista').innerHTML = eventos.map(function (e) {
       var f = fechaPartes(e.fecha);
       var h = '<div class="ev" data-id="' + esc(e.id) + '"><div class="ev-top">' +
-        '<div class="ev-fecha"><div class="d">' + esc(f.d) + '</div><div class="m">' + esc(f.m) + '</div></div>' +
+        '<div class="ev-fecha">' + (e.circuitoTodo ? '<div class="m" style="text-transform:none">hasta</div>' : '') + '<div class="d">' + esc(f.d) + '</div><div class="m">' + esc(f.m) + '</div></div>' +
         '<div class="ev-info"><div class="ev-tit">' + esc(e.titulo) + (v.indexOf(e.id) < 0 ? '<span class="ev-nuevo">Nuevo</span>' : '') + '</div>' +
         '<div class="ev-sub">' + esc(e.fechaLarga.charAt(0).toUpperCase() + e.fechaLarga.slice(1)) + (e.hora ? ' · ' + esc(e.hora) + ' hs' : '') + (e.lugar ? ' · ' + esc(e.lugar) : '') + '</div>' +
         (e.quedan !== null && !e.inscripcion ? '<div class="ev-sub">' + (e.lleno ? '' : 'Quedan ' + e.quedan + ' lugar' + (e.quedan === 1 ? '' : 'es')) + '</div>' : '') +
         '</div></div>';
       if (e.descripcion) h += '<div class="ev-desc">' + esc(e.descripcion) + '</div>';
+
+      if (e.circuito) h += '<button type="button" class="link ev-circ" data-c="' + esc(e.circuito) + '" style="display:block">📊 ' + (e.circuitoTodo ? 'Ver el circuito: tabla y fechas' : 'Ver el circuito y las demás fechas') + '</button>';
 
       if (e.inscripcion) {
         var i = e.inscripcion;
@@ -112,7 +115,7 @@
     e.familia.forEach(function (m) {
       h += '<div style="margin-top:8px" data-nro="' + esc(m.nro) + '"><b>' + esc(m.nombre) + '</b>: ';
       if (!m.inscripcion) {
-        h += e.lleno ? 'cupo completo' : '<button class="link evFamAnotar" type="button" data-nro="' + esc(m.nro) + '">Anotar' + (e.esPago ? ' (' + esc(m.precioTxt) + ')' : '') + '</button>';
+        h += e.pasado ? 'inscripción cerrada' : e.lleno ? 'cupo completo' : '<button class="link evFamAnotar" type="button" data-nro="' + esc(m.nro) + '">Anotar' + (e.esPago ? ' (' + esc(m.precioTxt) + ')' : '') + '</button>';
       } else {
         var i = m.inscripcion;
         if (i.pago === 'Pagado') h += 'anotado/a · pagado';

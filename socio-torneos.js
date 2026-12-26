@@ -23,11 +23,13 @@
     });
   }
   new MutationObserver(enEventos).observe(evL, { childList: true });
+  evL.addEventListener('click', function (ev) { var b = ev.target.closest('.ev-circ'); if (b) abrir('c', b.dataset.c); });
+  css.textContent += '.to-ins{display:block;color:var(--ok);font-weight:700}';
   evL.addEventListener('click', function (ev) { var b = ev.target.closest('.to-ev'); if (b) { ev.stopPropagation(); abrir('t', b.dataset.to); } }, true);
   function pintar() {
     enEventos(); var hay = L && (L.circuitos.length || L.torneos.length); card.classList.toggle('oculto', !hay); if (!hay) return;
     document.getElementById('toL').innerHTML = L.torneos.filter(vivo).map(fila).join('') + L.circuitos.map(function (c) {
-      return '<button type="button" class="to-f" data-ci="' + e(c.id) + '"><span class="ic">' + (c.modo === 'grupo' ? '🗂️' : '📊') + '</span><span class="tx"><b>' + e(c.nombre) + ' ' + c.anio + '</b>' + (c.podio.length ? '🥇 ' + e(T.nombreLargo(c.podio[0].n)) + ' · ' : '') + c.jugadas + ' de ' + c.fechas + (c.modo === 'grupo' ? ' torneos' : ' fechas') + '</span><span>›</span></button>';
+      return '<button type="button" class="to-f" data-ci="' + e(c.id) + '"><span class="ic">' + (c.modo === 'grupo' ? '🗂️' : '📊') + '</span><span class="tx"><b>' + e(c.nombre) + ' ' + c.anio + '</b>' + (c.podio.length ? '🥇 ' + e(T.nombreLargo(c.podio[0].n)) + ' · ' : '') + (c.insc ? '<span class="to-ins">' + e(c.insc) + '</span>' : '') + (c.fechas ? c.jugadas + ' de ' + c.fechas + (c.modo === 'grupo' ? ' torneos' : ' fechas') : c.insc ? '' : 'Todavía sin fechas') + '</span><span>›</span></button>';
     }).join('') + L.torneos.filter(function (t) { return !vivo(t); }).map(fila).join('');
   }
   card.addEventListener('click', tocar); H.addEventListener('click', tocar);
@@ -35,7 +37,7 @@
     var x = ev.target.closest('[data-ci],[data-to],[data-tt],[data-ac],[data-au]'); if (!x) return; var d = x.dataset;
     if (d.au) { var a = X.d.aus[d.au]; abrirFichaAus(a); return; }
     if (d.ci) abrir('c', d.ci); else if (d.to) abrir('t', d.to); else if (d.tt) { tab = d.tt; dibujar(); }
-    else if (d.ac === 'volver') history.back(); else if (d.ac === 'img') { x.disabled = true; T.compartirPodio(Object.assign({ club: '' }, X.d)).catch(function (er) { alert(er.message); }).then(function () { x.disabled = false; }); }
+    else if (d.ac === 'volver') history.back(); else if (d.ac === 'anotar') anotar(x); else if (d.ac === 'pagar') irAlEvento(d.ev); else if (d.ac === 'img') { x.disabled = true; T.compartirPodio(Object.assign({ club: '' }, X.d)).catch(function (er) { alert(er.message); }).then(function () { x.disabled = false; }); }
   }
   function abrir(q, id) { pila.push([q, id]); try { history.pushState({ to: pila.length }, ''); } catch (er) { /* sin historial */ } document.body.style.overflow = 'hidden'; H.classList.remove('oculto'); mostrarTope(); }
   window.addEventListener('popstate', function () { if (!pila.length) return; pila.pop(); if (pila.length) mostrarTope(); else { H.classList.add('oculto'); document.body.style.overflow = ''; X = null; clearInterval(reloj); cargar(); } });
@@ -44,6 +46,25 @@
     var p = pila[pila.length - 1]; if (!p) return;
     api(p[0] === 'c' ? 'circuitoSocio' : 'torneoSocio', token, p[1]).then(function (d) { if (pila[pila.length - 1] !== p) return; X = { q: p[0], d: d }; dibujar(); })
       .catch(function (er) { if (X || pila[pila.length - 1] !== p) return; H.querySelector('.in').innerHTML = '<button type="button" class="vu" data-ac="volver">‹ Volver</button><div class="error">' + e(msgError(er)) + '</div>'; });
+  }
+  // Inscripción al circuito, completo o por fecha: anotarse acá; el pago se avisa en la tarjeta del evento
+  function est(m) { return m.pago === 'Pagado' ? 'Pagado. ¡Gracias!' : m.pago === 'Avisado' ? 'Avisaste el pago: la comisión lo va a confirmar.' : m.pago === 'Pendiente' ? 'Falta pagar ' + e(m.montoTxt) : ''; }
+  function botI(o, chico) { var m = o.mia, k = chico ? 'to-ch' : 'btn'; return m ? m.pago === 'Pendiente' ? '<button type="button" class="' + k + ' on" data-ac="pagar" data-ev="' + e(o.evento) + '">Pagar' + (chico ? '' : ' ' + e(m.montoTxt)) + '</button>' : '' : o.abierta && !o.incluida ? '<button type="button" class="' + k + '" data-ac="anotar" data-ev="' + e(o.evento) + '">Anotarme</button>' : ''; }
+  function inscS(i) {
+    if (!i) return ''; var t = i.todo, m = t && t.mia, h = '', dos = t && t.abierta && !m && i.fechas.some(function (f) { return f.abierta; });
+    if (t && (m || t.abierta || !i.fechas.length || t.lleno)) h += '<div class="to-in' + (m && m.pago !== 'Pendiente' ? ' ok' : '') + '">' + (m ? '<b>✓ Estás anotado a todo el circuito</b>' + est(m) : t.abierta ? '<b>' + (dos ? 'Circuito completo' : '✍️ Inscripción abierta') + '</b><span class="to-va">' + e(t.valorTxt) + '</span>' + (t.valor > 0 ? 'Pagás una sola vez y jugás todas las fechas.' : 'Vale para todas las fechas.') + (t.desc ? ' Ya incluye tu descuento.' : '') + '<br>Hasta el ' + e(t.hasta) + (t.quedan !== null ? ' · ' + (t.quedan === 1 ? 'queda 1 lugar' : 'quedan ' + t.quedan + ' lugares') : '') : t.lleno ? '<b>Circuito completo</b>Ya no quedan lugares.' : '<b>Inscripción cerrada</b>Cerró el ' + e(t.hasta) + '.') + botI(t) + '</div>';
+    if (i.fechas.length && !m || i.fechas.some(function (f) { return f.mia; })) h += '<div class="to-in"><b>' + (dos ? 'O solo las fechas que juegues' : 'Por fecha') + '</b>' + i.fechas.map(function (f) { return '<div class="to-fe"><span><b>' + e(f.nombre) + '</b>' + e(f.hasta) + ' · ' + (f.mia ? '<span class="to-ins" style="display:inline">✓ Anotado</span>' + (est(f.mia) ? ' · ' + est(f.mia) : '') : f.incluida ? 'incluida en el circuito completo' : f.lleno ? 'sin lugares' : e(f.valorTxt)) + '</span>' + botI(f, true) + '</div>'; }).join('') + '</div>';
+    return h ? (dos ? '<div class="muted" style="margin:0 2px 8px">✍️ <b>Inscripción abierta.</b> Elegí cómo te conviene:</div>' : '') + h + '<div class="error" id="toIe" role="alert"></div>' : '';
+  }
+  css.textContent += '.to-in{background:#fff;border:2px solid #c9a85a;border-radius:14px;padding:14px;margin:0 0 12px;font-size:14px;color:var(--gris)}.to-in.ok{border-color:var(--ok);background:#f1f7f2}.to-in>b{display:block;font-size:16px;color:var(--tinta);margin-bottom:2px}.to-in>.btn{margin-top:12px}#toIe:empty{display:none}.to-va{display:block;font-size:22px;font-weight:700;color:var(--tinta)}.to-fe{display:flex;align-items:center;gap:10px;border-top:1px solid var(--linea);padding:10px 0 8px;font-size:13px}.to-fe:first-of-type{margin-top:6px}.to-fe>span{flex:1;min-width:0}.to-fe>span>b{display:block;font-size:15px;color:var(--tinta)}.to-ch{border:1px solid var(--verde);background:#fff;color:var(--verde);border-radius:9px;min-height:44px;padding:8px 14px;font-weight:600;flex:none}.to-ch.on{background:var(--verde);color:#fff}.to-ch:disabled{opacity:.5}';
+  function irAlEvento(id) { // cierra esta pantalla y muestra la tarjeta con los datos para pagar
+    var n = pila.length; pila = []; H.classList.add('oculto'); document.body.style.overflow = ''; X = null; clearInterval(reloj); if (n) history.go(-n); cargar();
+    (window.cargarEventos ? cargarEventos() : Promise.resolve()).then(function () { if (window.irSeccion) irSeccion('eventos'); setTimeout(function () { var c = evL.querySelector('.ev[data-id="' + id + '"]'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); });
+  }
+  function anotar(b) {
+    var tx = b.textContent, y = H.scrollTop; H.querySelectorAll('[data-ac=anotar]').forEach(function (x) { x.disabled = true; }); b.textContent = 'Anotándote…';
+    api('inscribirEvento', token, b.dataset.ev).then(function () { return api('circuitoSocio', token, X.d.id); }).then(function (d) { if (!X) return; X.d = d; dibujar(); H.scrollTop = y; if (window.cargarEventos) cargarEventos(); })
+      .catch(function (x) { if (sesionVencida(x)) return; H.querySelectorAll('[data-ac=anotar]').forEach(function (z) { z.disabled = false; }); b.textContent = tx; var q = document.getElementById('toIe'); if (q) q.textContent = msgError(x); });
   }
   function dibujar() {
     var d = X.d, c = X.q === 'c', g = c && d.cfg.modo === 'grupo', l, h, yo = '';
@@ -57,7 +78,7 @@
       h = !d.datos ? '<div class="muted">Todavía no empezó. Cuando se suba la primera ronda, la vas a ver acá.</div>' : tab === 'mesas' ? T.mesas(d, d.yo) : tab === 'podio' ? podio(d) : T.posiciones(d, d.yo);
     }
     H.innerHTML = '<div class="in"><button type="button" class="vu" data-ac="volver">‹ Volver</button><h2>' + e(c ? d.nombre + ' ' + d.anio : d.nombre) + (!c && vivo(d) ? '<span class="to-viv">EN JUEGO</span>' : '') + '</h2><div class="muted">' + (c ? '' : [d.fecha, d.act ? 'actualizado ' + d.act : ''].filter(String).map(e).join(' · ')) + '</div>' +
-      (l.length > 1 ? '<div class="to-tb">' + l.map(function (x) { return '<button type="button" data-tt="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' : '<div style="height:12px"></div>') + (c ? '' : T.banner(d) + T.info(d)) + (yo ? '<div class="to-yo">♟️ ' + yo + '</div>' : '') + h +
+      (c && d.insc ? '<div style="height:12px"></div>' + inscS(d.insc) : '') + (l.length > 1 ? '<div class="to-tb">' + l.map(function (x) { return '<button type="button" data-tt="' + x[0] + '"' + (x[0] === tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' : '<div style="height:12px"></div>') + (c ? '' : T.banner(d) + T.info(d)) + (yo ? '<div class="to-yo">♟️ ' + yo + '</div>' : '') + h +
       (!c && d.link ? '<p class="muted" style="margin-top:14px">Datos de <a href="' + e(d.link) + '" target="_blank" rel="noopener">Chess-Results</a>, el sitio donde se publica el torneo.</p>' : '') + '</div>';
   }
   window.abrirTorneoSocio = abrir;
