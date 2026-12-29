@@ -160,13 +160,14 @@ function cargarSocios() {
 function estadoHtml(s) {
   if (s.estado !== 'Activo') return '<span class="estado gris">' + esc(s.estado || '—') + '</span>';
   if (!s.alDia) return '<span class="estado mal">Debe ' + esc(s.deudaTxt || plata(s.deuda)) + '</span>';
+  if (s.otras) return '<span class="estado pend">Debe ' + esc(s.deudaTxt) + '</span>'; // clases o eventos: no le quita estar al día
   if (s.pendientes) return '<span class="estado pend">Por vencer</span>';
   return '<span class="estado ok">Al día</span>';
 }
 function pintarSocios() {
   var q = sinAcentos($('sBuscar').value).trim();
   var lista = socios.filter(function (s) {
-    if (filtro === 'deuda' && !(s.estado === 'Activo' && !s.alDia)) return false;
+    if (filtro === 'deuda' && !(s.estado === 'Activo' && (!s.alDia || s.otras))) return false;
     if (filtro === 'aldia' && !(s.estado === 'Activo' && s.alDia)) return false;
     if (filtro === 'inactivos' && s.estado === 'Activo') return false;
     if (!q) return true;

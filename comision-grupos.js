@@ -232,7 +232,7 @@
     chip.classList.toggle('oculto', !!S); $id('vSocios').style.paddingBottom = S ? '70px' : '';
     if (!S) return;
     barraSel({ n: S.length, uno: 'socio elegido', varios: 'socios elegidos', salir: salir, todos: function () { visibles().forEach(function (n) { if (S.indexOf(n) < 0) S.push(n); }); marcar(); },
-      acciones: [{ txt: '🏷️ Grupo', clase: 'sec', fn: aGrupo }, { txt: '📂 Categoría', clase: 'sec', fn: aCategoria }, { txt: '📣 Avisar', clase: 'sec', fn: aviso }] });
+      acciones: [{ txt: '🏷️ Grupo', clase: 'sec', fn: aGrupo }, { txt: '📂 Categoría', clase: 'sec', fn: aCategoria }, { txt: '🪪 Carnets', clase: 'sec', fn: function () { imprimirCarnets(S.slice()); } }, { txt: '📣 Avisar', clase: 'sec', fn: aviso }] });
   }
   function salir() { if (!S) return; S = null; barraSel(null); marcar(); }
   chip.addEventListener('click', function () { S = []; marcar(); });

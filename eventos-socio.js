@@ -76,7 +76,7 @@
 
       if (e.inscripcion) {
         var i = e.inscripcion;
-        h += '<span class="ev-ok">✓ Estás anotado</span>';
+        h += i.aConfirmar ? '<span class="ev-pend" style="margin-left:0">⏳ Anotado: falta que la comisión lo confirme</span>' : '<span class="ev-ok">✓ Estás anotado</span>';
         if (e.esPago && i.monto > 0) {
           if (i.pago === 'Pagado') h += '<span class="ev-ok">Pagado</span>';
           else if (i.pago === 'Avisado') h += '<span class="ev-pend">Pago avisado, a confirmar</span>';
@@ -93,6 +93,8 @@
         if (i.pago !== 'Pagado' && i.pago !== 'Avisado') h += '<div><button class="link evBaja" type="button">Darme de baja</button></div>';
       } else if (e.lleno) {
         h += '<span class="ev-lleno">Cupo completo</span>';
+      } else if (e.cerrada) {
+        h += '<span class="ev-lleno">Inscripción cerrada</span><div class="ev-sub" style="margin-top:6px">¿Todavía querés jugar? Hablá con la comisión.</div>';
       } else {
         if (e.esPago) {
           var p = e.miPrecio;
@@ -103,6 +105,7 @@
         } else {
           h += '<div class="ev-precio"><b>Sin costo</b></div>';
         }
+        if (e.cierra) h += '<div class="ev-sub">Te podés anotar hasta el ' + esc(e.cierra) + '</div>';
         h += '<button class="btn evAnotar" type="button">Anotarme</button>';
       }
       if (e.familia && e.familia.length) h += familiaHtml(e);
@@ -115,7 +118,7 @@
     e.familia.forEach(function (m) {
       h += '<div style="margin-top:8px" data-nro="' + esc(m.nro) + '"><b>' + esc(m.nombre) + '</b>: ';
       if (!m.inscripcion) {
-        h += e.pasado ? 'inscripción cerrada' : e.lleno ? 'cupo completo' : '<button class="link evFamAnotar" type="button" data-nro="' + esc(m.nro) + '">Anotar' + (e.esPago ? ' (' + esc(m.precioTxt) + ')' : '') + '</button>';
+        h += e.pasado || e.cerrada ? 'inscripción cerrada' : e.lleno ? 'cupo completo' : '<button class="link evFamAnotar" type="button" data-nro="' + esc(m.nro) + '">Anotar' + (e.esPago ? ' (' + esc(m.precioTxt) + ')' : '') + '</button>';
       } else {
         var i = m.inscripcion;
         if (i.pago === 'Pagado') h += 'anotado/a · pagado';
@@ -124,7 +127,7 @@
           '<select class="evMedio" data-nro="' + esc(m.nro) + '">' + datos.medios.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>' +
           '<input type="file" accept="image/*,application/pdf" class="evComp" data-nro="' + esc(m.nro) + '">' +
           '<button class="btn evFamAvisar" type="button" data-nro="' + esc(m.nro) + '">Avisar que pagué ' + esc(i.montoTxt) + '</button>';
-        else h += 'anotado/a';
+        else h += 'anotado/a'; if (i.aConfirmar) h += ' · a confirmar';
       }
       h += '</div>';
     });

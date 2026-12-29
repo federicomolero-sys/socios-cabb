@@ -6,7 +6,7 @@
   function e(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g, '&quot;'); }
   function cant(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
   function hoyIso() { var h = new Date(); return h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); }
-  var L = [], PE = [], E = null, pedido = 0, lista = $id('aLista'), vista = $id('vAvisos');
+  var L = [], PE = [], IN = [], E = null, pedido = 0, lista = $id('aLista'), vista = $id('vAvisos');
   vista.querySelector('h2').textContent = 'Avisos'; vista.querySelector('p').textContent = 'Lo que los socios mandaron desde la app. Fijate que la plata esté y confirmá.';
 
   function ver(p) { return !window.tiene || window.tiene(p); }
@@ -15,7 +15,7 @@
   window.cargarAvisos = cargarAvisos = function () {
     var n = ++pedido; if (E) { E = null; barraSel(null); }
     if (!lista.querySelector('.cj-mov')) lista.innerHTML = '<div class="cargando">Cargando…</div>';
-    return vivoTodos([traer('adminAvisos', ver('cobros')), traer('adminAvisosEventos', ver('cobros') || ver('eventos')), traer('adminAvisosClases', ver('clases') || ver('misclases'))]).then(function (r) {
+    return vivoTodos([traer('adminAvisos', ver('cobros')), traer('adminAvisosEventos', ver('cobros') || ver('eventos')), traer('adminAvisosClases', ver('clases') || ver('misclases')), traer('adminInscPendientes', ver('eventos'))]).then(function (r) {
       if (n !== pedido) return;
       L = (r[0] || []).map(function (a) {
         var g = { Plan: 'Planes de pago', Adelanto: 'Cuotas por adelantado', Familia: 'Pagos de familias' }[a.tipo] || 'Cuotas';
@@ -26,7 +26,7 @@
         return { k: 'g' + a.ids.join('_'), tipo: 'Clase', g: 'Clases', ic: '♟️', nombre: a.nombre, nro: a.nro, que: a.detalle, monto: a.totalTxt, medio: a.medio, fecha: a.fecha, com: a.comentario, comp: a.comprobante, ids: a.ids };
       }));
       PE = r[2] ? r[2].pedidos : [];
-      marcarAvisos(L.length + PE.length, true); pintar();
+      IN = r[3] || []; marcarAvisos(L.length + PE.length + IN.length, true); pintar();
     }).catch(function (x) { if (n === pedido) lista.innerHTML = '<div class="error">' + e(msg(x)) + '</div>'; });
   };
 
@@ -40,9 +40,11 @@
     var grupos = []; L.forEach(function (x) { if (grupos.indexOf(x.g) < 0) grupos.push(x.g); });
     lista.innerHTML = (L.length > 1 && !E ? '<div style="text-align:right;margin:-4px 4px 0"><button type="button" class="link" data-av="elegir">Elegir varios</button></div>' : '') +
       grupos.map(function (g) { return '<div class="cj-dia">Pagos: ' + g.toLowerCase() + '</div>' + L.filter(function (x) { return x.g === g; }).map(fila).join(''); }).join('') +
-      (PE.length && !E ? '<div class="cj-dia">Pedidos de clases</div>' + PE.map(function (p, i) {
+      (IN.length && !E ? '<div class="cj-dia" style="display:flex;justify-content:space-between;align-items:baseline"><span>Inscripciones a confirmar</span>' + (IN.length > 1 ? '<button type="button" class="link" data-in="todas">Confirmar todas</button>' : '') + '</div>' + IN.map(function (x, i) {
+        return '<button type="button" class="cj-mov" data-in="' + i + '"><span class="mg-ic">🏆</span><span class="i"><b>' + e(x.nombre) + '</b><span>' + e(x.evento) + ' · ' + e(x.fecha.slice(0, 5)) + (x.pago === 'Pendiente' ? '<br>Debe ' + e(x.montoTxt) : x.pago === 'Avisado' ? '<br>Avisó que pagó' : '') + '</span></span><span class="f">›</span></button>';
+      }).join('') : '') + (PE.length && !E ? '<div class="cj-dia">Pedidos de clases</div>' + PE.map(function (p, i) {
         return '<button type="button" class="cj-mov" data-pe="' + i + '"><span class="mg-ic">' + (p.tipo === 'Prueba' ? '🎁' : '✍️') + '</span><span class="i"><b>' + e(p.nombre) + '</b><span>' + (p.tipo === 'Prueba' ? 'Quiere probar una clase de ' : 'Quiere anotarse en ') + e(p.curso) + '</span></span><span class="f">›</span></button>';
-      }).join('') : '') + (L.length || PE.length ? '' : '<div class="cj-vac">No hay avisos pendientes 👌</div>');
+      }).join('') : '') + (L.length || PE.length || IN.length ? '' : '<div class="cj-vac">No hay avisos pendientes 👌</div>');
     vista.style.paddingBottom = E ? '80px' : '';
     if (E) barra();
   }
@@ -92,7 +94,18 @@
       if (a === 'comp') verComprobante(x.comp, ev.target); else if (a === 'si') confirmarPagos([x]); else if (a === 'no') rechazar([x]); else if (a === 'ficha') { cerrarHojaC(); abrirFicha(x.nro, 'avisos'); }
     });
   }
+  function confirmarInsc(l) {
+    preguntar({ txt: (l.length === 1 ? 'La inscripción de <b>' + e(l[0].nombre) + '</b> a ' + e(l[0].evento) + ' queda confirmada' : 'Se confirman <b>' + l.length + ' inscripciones</b>') + ' y le' + (l.length === 1 ? '' : 's') + ' avisamos en la app.', si: 'Sí, confirmar' }).then(function () { toast('Confirmando…'); return api('adminConfirmarInsc', token, l.map(function (x) { return x.id; })); })
+      .then(function (r) { cerrarHojaC(); contarLote(r, 'inscripción confirmada', 'inscripciones confirmadas'); cargarAvisos(); }).catch(mal);
+  }
+  function verInscP(x) {
+    abrirHojaC(e(x.nombre), '<div class="cj-dat"><div><span>Quiere jugar</span><b>' + e(x.evento) + '</b></div><div><span>Fecha</span><b>' + e(x.fecha) + '</b></div><div><span>Pago</span><b>' + (x.pago === 'Pendiente' ? 'Debe ' + e(x.montoTxt) : x.pago === 'Avisado' ? 'Avisó que pagó ' + e(x.montoTxt) : x.pago === 'Pagado' ? 'Pagado' : 'Sin costo') + '</b></div></div><button type="button" class="btn verde" data-i="si">✓ Confirmar su lugar</button><div class="fila2"><button type="button" class="btn peligro" data-i="no">No confirmar</button>' + (x.nro && ver('ver') ? '<button type="button" class="btn sec" data-i="ficha">Ver su ficha</button>' : '') + '</div>' + (x.pago === 'Pendiente' ? '<p class="muted">Si le cobrás, se confirma sola.</p>' : ''), function (ev) {
+      var a = ev.target.dataset.i; if (a === 'si') confirmarInsc([x]); else if (a === 'ficha') { cerrarHojaC(); abrirFicha(x.nro, 'avisos'); }
+      else if (a === 'no') preguntar({ borrar: true, txt: '<b>' + e(x.nombre) + '</b> sale de la lista de ' + e(x.evento) + ' y le avisamos.', si: 'Sí, sacarlo' }).then(function () { return api('adminCancelarInscripcion', token, x.id); }).then(function () { cerrarHojaC(); toast('Inscripción quitada'); cargarAvisos(); }).catch(mal);
+    });
+  }
   lista.addEventListener('click', function (ev) {
+    var ni = ev.target.closest('[data-in]'); if (ni) { if (ni.dataset.in === 'todas') confirmarInsc(IN); else verInscP(IN[Number(ni.dataset.in)]); return; }
     var t = ev.target.closest('[data-av],[data-pe]'); if (!t) return; var k = t.dataset.av;
     if (t.dataset.pe !== undefined) { window._clases.verPedido(PE[Number(t.dataset.pe)], function () { cerrarHojaC(); cargarAvisos(); }); return; }
     if (k === 'elegir') { E = []; pintar(); return; }

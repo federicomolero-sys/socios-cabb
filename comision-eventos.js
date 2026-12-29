@@ -83,6 +83,8 @@
     '    <div class="fila2"><div><label>Fecha *</label><input id="efFecha" type="date"></div><div><label>Horario</label><input id="efHora" type="time"></div></div>' +
     '    <label>Lugar</label><input id="efLugar" placeholder="Ej.: Sede del Círculo">' +
     '    <label>Descripción</label><textarea id="efDesc" rows="3" placeholder="Ritmo de juego, rondas, premios, qué llevar…"></textarea>' +
+    '    <label for="efCie">La inscripción por la app cierra</label><select id="efCie"><option value="0">Cuando empieza</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="180">3 horas antes</option><option value="1440">1 día antes</option></select><p class="muted" style="margin:4px 0 0">Después, solo la comisión puede anotar. Sin horario cargado, cierra al terminar el día.</p>' +
+    '    <label class="chkfila"><input type="checkbox" id="efOk"> La comisión confirma cada inscripción</label><p class="muted" style="margin:4px 0 0">El lugar queda reservado hasta que la confirmes. Si registrás el pago, se confirma sola.</p>' +
     '    <label class="chkfila"><input type="checkbox" id="efCupoSi"> Tiene cupo</label>' +
     '    <div id="efCupoBox" class="oculto"><label>Cantidad de lugares</label><input id="efCupo" type="number" min="1" step="1"></div>' +
     '    <label class="chkfila"><input type="checkbox" id="efPago"> Es pago</label>' +
@@ -140,7 +142,7 @@
     return '<div class="evc' + (e.pasado ? ' pasado' : '') + '" data-id="' + esc(e.id) + '"><div class="f"><div class="d">' + f.d + '</div><div class="m">' + f.m + '</div></div>' +
       '<div class="i"><div class="t">' + esc(e.titulo) + '<span class="chipest ' + esc(e.estado) + '">' + esc(e.pasado ? (e.estado === 'Cancelado' ? 'Cancelado' : 'Finalizado') : e.estado) + '</span></div>' +
       '<div class="s">' + (e.pasado ? esc(e.fecha) + ' · ' : '') + (e.hora ? esc(e.hora) + ' hs · ' : '') + e.inscriptos + (e.cupo ? '/' + e.cupo : '') + ' anotados' +
-      (e.esPago ? ' · ' + esc(e.recaudadoTxt) + ' cobrados' : ' · sin costo') + (e.avisados ? ' · <b style="color:var(--aviso)">' + e.avisados + ' aviso' + (e.avisados === 1 ? '' : 's') + '</b>' : '') + '</div></div></div>';
+      (e.esPago ? ' · ' + esc(e.recaudadoTxt) + ' cobrados' : ' · sin costo') + (e.aConfirmar ? ' · <b style="color:var(--aviso)">' + e.aConfirmar + ' a confirmar</b>' : '') + (e.avisados ? ' · <b style="color:var(--aviso)">' + e.avisados + ' aviso' + (e.avisados === 1 ? '' : 's') + '</b>' : '') + '</div></div></div>';
   }
   function pintarLista() {
     $('evFiltros').classList.toggle('oculto', solapa !== 'past');
@@ -208,9 +210,10 @@
       i.pago === 'Pendiente' ? '<span class="estado mal">Debe ' + esc(i.montoTxt) + '</span>' : '';
   }
   function listaInscriptos(e) {
-    return (E ? '' : '<div style="text-align:right;margin:-6px 4px 4px"><button type="button" class="link" data-e="elegir">Elegir varios</button></div>') + e.lista.map(function (i) {
+    var ac = e.lista.filter(function (i) { return i.aConfirmar; }).length;
+    return (ac && !E ? '<div class="aviso" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>⏳ <b>' + ac + '</b> por confirmar</span><button type="button" class="btn verde" data-e="conf" style="width:auto;margin:0;padding:10px 14px;font-size:14px">' + (ac === 1 ? 'Confirmar' : 'Confirmar todos') + '</button></div>' : '') + (E ? '' : '<div style="text-align:right;margin:-6px 4px 4px"><button type="button" class="link" data-e="elegir">Elegir varios</button></div>') + e.lista.map(function (i) {
       return '<button type="button" class="cj-mov" data-id="' + esc(i.id) + '">' + (E ? '<span class="tilde' + (E.indexOf(i.id) >= 0 ? ' on' : '') + '"></span>' : '') +
-        '<span class="i"><b>' + esc(i.nombre) + '</b><span>' + (i.tipo === 'Socio' ? 'Socio Nº ' + esc(i.nro) : 'No socio') + (i.telefono ? ' · ' + esc(i.telefono) : '') + '</span></span>' + estadoPago(i) + (E ? '' : '<span class="f">›</span>') + '</button>';
+        '<span class="i"><b>' + esc(i.nombre) + '</b><span>' + (i.tipo === 'Socio' ? 'Socio Nº ' + esc(i.nro) : 'No socio') + (i.telefono ? ' · ' + esc(i.telefono) : '') + (i.aConfirmar ? '<br><b style="color:var(--aviso);font-size:12.5px">⏳ A confirmar</b>' : '') + '</span></span>' + estadoPago(i) + (E ? '' : '<span class="f">›</span>') + '</button>';
     }).join('');
   }
   function hoyIso() { var h = new Date(); return h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); }
@@ -237,18 +240,20 @@
     var dato = function (a, b) { return b ? '<div><span>' + a + '</span><b>' + b + '</b></div>' : ''; }, b = function (a, t, c) { return '<button type="button" class="btn ' + c + '" data-i="' + a + '">' + t + '</button>'; };
     var debe = i.pago === 'Pendiente' || i.pago === 'Avisado', wa = telWhatsApp(i.telefono), borra = !window.tiene || window.tiene('borrar');
     abrirHojaC(esc(i.nombre), '<div class="cj-dat">' + dato('Es', i.tipo === 'Socio' ? 'Socio Nº ' + esc(i.nro) : 'No socio') + dato('Teléfono', i.telefono ? (wa ? '<a target="_blank" rel="noopener" href="https://wa.me/' + wa + '">' + esc(i.telefono) + '</a>' : esc(i.telefono)) : '') +
-      dato('Pago', i.pago === 'No corresponde' ? 'Sin costo' : estadoPago(i)) + dato('Medio', i.pago === 'Pagado' || i.pago === 'Avisado' ? esc(i.medio) : '') + dato('Descuentos', esc(i.descuentos)) + dato('Nota', esc(i.comentario)) + '</div>' +
+      dato('Pago', i.pago === 'No corresponde' ? 'Sin costo' : estadoPago(i)) + dato('Medio', i.pago === 'Pagado' || i.pago === 'Avisado' ? esc(i.medio) : '') + dato('Descuentos', esc(i.descuentos)) + dato('Inscripción', i.aConfirmar ? '⏳ A confirmar' : '') + dato('Nota', esc(i.comentario)) + '</div>' + (i.aConfirmar ? b('conf', '✓ Confirmar su lugar', debe ? 'sec' : 'verde') : '') +
       (debe ? '<label>¿Cómo pagó?</label>' + mediosHtml('evM1', i.medio) + b('cobrar', i.pago === 'Avisado' ? 'Confirmar el pago' : 'Cobrar ' + esc(i.montoTxt), 'verde') : '') + (i.pago === 'Avisado' ? b('nollego', 'El dinero no llegó', 'sec') : '') +
       (i.pago === 'Pagado' && borra ? b('deshacer', '↩️ Deshacer el pago', 'sec') : '') + b('quitar', 'Quitar del evento', 'peligro'), function (ev) {
       var a = ev.target.dataset.i; if (!a) return;
       var bien = function (t) { return function () { cerrarHojaC(); toast(t); abrir(evActual.id); }; }, mal = function (x) { ocupado(ev.target, false); toast(msg(x)); };
       if (a === 'cobrar') { var m = $('evM1').value; ocupado(ev.target, true, 'Registrando…'); api('adminPagoInscripcion', token, i.id, m, hoyIso()).then(bien('Pago registrado')).catch(mal); }
+      else if (a === 'conf') { ocupado(ev.target, true, 'Confirmando…'); api('adminConfirmarInsc', token, [i.id]).then(bien('Inscripción confirmada')).catch(mal); }
       else if (a === 'nollego') preguntar({ txt: 'La inscripción vuelve a quedar sin pagar y se le avisa al socio.', si: 'Sí, no llegó' }).then(function () { return api('adminRechazarPagoEvento', token, i.id); }).then(bien('Aviso rechazado')).catch(mal);
       else if (a === 'deshacer') preguntar({ borrar: true, txt: 'La inscripción de <b>' + esc(i.nombre) + '</b> vuelve a quedar <b>sin pagar</b> y sale de la caja.', si: 'Sí, deshacer' }).then(function () { return api('adminDeshacerPagoEvento', token, i.id); }).then(bien('Pago deshecho')).catch(mal);
       else if (a === 'quitar') preguntar({ borrar: true, txt: 'Vas a quitar a <b>' + esc(i.nombre) + '</b> del evento.' + (i.pago === 'Pagado' ? ' Ojo: ya pagó.' : ''), si: 'Sí, quitar' }).then(function () { return api('adminCancelarInscripcion', token, i.id); }).then(bien('Inscripción quitada')).catch(mal);
     });
   }
   $('edInsLista').addEventListener('click', function (ev) {
+    if (ev.target.dataset.e === 'conf') { var ac = evActual.lista.filter(function (i) { return i.aConfirmar; }), bt = ev.target; preguntar({ txt: (ac.length === 1 ? 'Se confirma a <b>' + esc(ac[0].nombre) + '</b>' : 'Se confirman <b>' + ac.length + ' inscripciones</b>') + ' y les avisamos en la app.', si: 'Sí, confirmar' }).then(function () { ocupado(bt, true, 'Confirmando…'); return api('adminConfirmarInsc', token, ac.map(function (i) { return i.id; })); }).then(function (r) { contarLote(r, 'inscripción confirmada', 'inscripciones confirmadas'); abrir(evActual.id); }).catch(function (x) { ocupado(bt, false); toast(msg(x)); }); return; }
     if (ev.target.dataset.e === 'elegir') { E = []; pintarInsc(); return; }
     var row = ev.target.closest('.cj-mov'); if (!row) return; var id = row.dataset.id;
     if (E) { var k = E.indexOf(id); if (k < 0) E.push(id); else E.splice(k, 1); pintarInsc(); return; }
@@ -348,6 +353,7 @@
     var v = function (id, val) { $(id).value = val === undefined || val === null ? '' : val; };
     var c = function (id, val) { $(id).checked = !!val; $(id).dispatchEvent(new Event('change')); };
     v('efTit', d && d.Titulo); v('efFecha', d && d.Fecha); v('efHora', d && d.Hora); v('efLugar', d && d.Lugar); v('efDesc', d && d.Descripcion);
+    var ci = String(d && d.CierreMin !== undefined ? d.CierreMin : 60); if (!$('efCie').querySelector('option[value="' + ci + '"]')) $('efCie').add(new Option(ci + ' minutos antes', ci)); $('efCie').value = ci; c('efOk', d ? d.PideOk !== false : true);
     c('efCupoSi', d && d.Cupo); v('efCupo', d && d.Cupo);
     c('efPago', d && d.EsPago); v('efPS', d && d.PrecioSocio); v('efPE', d && d.PrecioExterno);
     c('dAD', d && d.DescAlDia); v('dADt', (d && d.DescAlDiaTipo) || '%'); v('dADv', d && d.DescAlDiaValor);
@@ -376,7 +382,7 @@
     var d = {
       id: $('efGuardar').dataset.id || '', Titulo: $('efTit').value, Fecha: $('efFecha').value, Hora: $('efHora').value,
       Lugar: $('efLugar').value, Descripcion: $('efDesc').value, Estado: $('efEstado').value,
-      Cupo: $('efCupoSi').checked ? $('efCupo').value : '',
+      Cupo: $('efCupoSi').checked ? $('efCupo').value : '', CierreMin: $('efCie').value, PideOk: $('efOk').checked,
       EsPago: $('efPago').checked, PrecioSocio: $('efPS').value, PrecioExterno: $('efPE').value,
       DescAlDia: $('dAD').checked, DescAlDiaTipo: $('dADt').value, DescAlDiaValor: $('dADv').value,
       DescAnticipado: $('dAN').checked, DescAnticipadoHasta: $('dANh').value, DescAnticipadoTipo: $('dANt').value, DescAnticipadoValor: $('dANv').value,

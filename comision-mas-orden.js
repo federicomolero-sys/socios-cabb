@@ -11,7 +11,7 @@
     { t: '♟️ Actividades', d: 'Clases, profesores y beneficios', r: [/^Clases$/, /Problema del día/, /Beneficios en locales/] },
     { t: '💰 Tesorería y reportes', d: 'Recibos, ingresos, gastos y balances', r: [/Cierre de mes/, /Caja de tesorería/, /^Recibos$/, /^Reportes$/, /^Estadísticas$/] },
     { t: '🗳️ Asamblea y documentos', d: 'Padrón, estatuto y ficha de inscripción', r: [/Padrón de socios/, /Documentos del Círculo/, /Ficha de inscripción/] },
-    { t: '📣 Comunicación', d: 'Avisos a la app y por mail, y saludos', r: [/Mandar un aviso a los socios/, /Avisos automáticos/, /Saludo de cumpleaños/] },
+    { t: '📣 Comunicación', d: 'Avisos a la app y por mail, y saludos', r: [/Mandar un aviso a los socios/, /Socios sin app/, /Avisos automáticos/, /Saludo de cumpleaños/] },
     { t: '🔐 Cuenta y seguridad', d: 'Usuarios, tu clave, actividad del panel y copias', r: [/Usuarios y permisos/, /Cambiar mi clave/, /Actividad reciente/, /Copias de seguridad/] }
   ];
 
@@ -25,7 +25,7 @@
     [/Caja de tesorería/, '💰', 'Caja', 'Gastos, ingresos, planilla y saldo'], [/^Recibos$/, '✍️', '', 'Hacer, imprimir y buscar recibos'], [/^Reportes$/, '📊', '', 'Bajar a Excel o PDF'],
     [/^Estadísticas$/, '📈', '', 'Socios, cobros, clases y eventos en gráficos'], [/Usuarios y permisos/, '👑', '', 'Quién entra y qué puede hacer cada uno'],
     [/Padrón de socios/, '🗳️', 'Padrón para votar', 'Socios habilitados para la asamblea'], [/Documentos del Círculo/, '📚', 'Documentos', 'Estatuto y otros, para los socios'], [/Ficha de inscripción/, '📄', 'Ficha de inscripción', 'Textos, normas e impresión'],
-    [/Mandar un aviso/, '📣', 'Mandar un aviso', 'A la app, por mail o los dos'], [/Avisos automáticos/, '⚙️', 'Avisos automáticos', 'Por dónde le llega cada uno al socio'], [/Saludo de cumpleaños/, '🎂', '', 'El mensaje que sale ese día'],
+    [/Mandar un aviso/, '📣', 'Mandar un aviso', 'A la app, por mail o los dos'], [/Socios sin app/, '📵', '', 'Avisarles por WhatsApp o llamarlos'], [/Avisos automáticos/, '⚙️', 'Avisos automáticos', 'Por dónde le llega cada uno al socio'], [/Saludo de cumpleaños/, '🎂', '', 'El mensaje que sale ese día'],
     [/Cambiar mi clave/, '🔑', '', 'Para entrar a esta app'], [/Actividad reciente/, '🕘', 'Actividad del panel', 'Quién hizo qué y cuándo'], [/Copias de seguridad/, '💾', '', 'De toda la planilla, en tu Drive']
   ];
 

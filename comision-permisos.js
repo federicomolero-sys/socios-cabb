@@ -19,7 +19,7 @@
   function alguno(l) { return !l || l.split(' ').some(window.tiene); }
   // Renglones de "Más" (por su título) y qué permiso piden
   var FILAS = [[/Usuarios y permisos/, 'super'], [/^Cuotas$|Recordatorios|Morosidad/, 'cobros'], [/Categorías y cuotas|Vencimiento, recargos|Cuota de ingreso|Comprobantes de pago|Beneficios en|Documentos del|Ficha de inscripción|Avisos automáticos|Copias de/, 'config'],
-    [/Familias y grupos|Descuentos y sanciones|Cambios de datos/, 'socios'], [/Problema del día/, 'eventos avisos'], [/Cierre de mes/, 'caja cobros'], [/Estatuto: licencias/, 'config socios'], [/^Clases$/, 'clases misclases'], [/Caja de|^Recibos$/, 'caja'], [/^Reportes$|^Estadísticas$|Padrón de|Actividad reciente/, 'reportes'], [/Mandar un aviso/, 'avisos'], [/Saludo de/, 'config avisos']];
+    [/Familias y grupos|Descuentos y sanciones|Cambios de datos/, 'socios'], [/Problema del día/, 'eventos avisos'], [/Cierre de mes/, 'caja cobros'], [/Estatuto: licencias/, 'config socios'], [/^Clases$/, 'clases misclases'], [/Caja de|^Recibos$/, 'caja'], [/^Reportes$|^Estadísticas$|Padrón de|Actividad reciente/, 'reportes'], [/Mandar un aviso/, 'avisos'], [/Socios sin app/, 'ver'], [/Saludo de/, 'config avisos']];
   window.puedeFila = function (t) {
     var f = FILAS.filter(function (x) { return x[0].test(t); })[0]; if (!f) return true;
     return f[1] === 'super' ? !!(P && P.super) : alguno(f[1]);
@@ -31,7 +31,7 @@
     '.us-p{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--linea);margin:0;color:var(--tinta);font-size:15px;cursor:pointer}.us-p .ux{flex:1;font-weight:600}.us-p .ux small{display:block;font-weight:400;color:var(--gris);font-size:12.5px}.us-p.off{opacity:.45}.us-per{margin:4px 0 12px}';
   document.head.appendChild(css);
   function marcar(el, p) { if (el) el.classList.add('px-' + p); }
-  marcar($id('bPagar').closest('.card'), 'cobros'); marcar($id('fEditarDet').closest('.card'), 'socios'); marcar($id('bNuevaClave'), 'socios'); marcar($id('bNuevo'), 'socios');
+  marcar($id('fEditarDet').closest('.card'), 'socios'); marcar($id('bNuevaClave'), 'socios'); marcar($id('bNuevo'), 'socios');
 
   function aplicar(r) {
     P = r; window.permisosYo = r;

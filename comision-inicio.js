@@ -59,10 +59,11 @@
     var h = '', a = D.avisos || {}, pagos = (a.cuotas || 0) + (a.eventos || 0) + (a.clases || 0), par = [];
     if (a.cuotas) par.push(cant(a.cuotas, 'de cuotas', 'de cuotas')); if (a.eventos) par.push(a.eventos + ' de eventos'); if (a.clases) par.push(a.clases + ' de clases');
     if (pagos) h += fila('📩', cant(pagos, 'aviso de pago', 'avisos de pago') + ' por revisar', par.join(' · '), 'avisos');
+    if (a.inscripciones) h += fila('🏆', cant(a.inscripciones, 'inscripción', 'inscripciones') + ' por confirmar', 'Se anotaron desde la app a un evento', 'avisos');
     if (a.pedidos) h += fila('✍️', cant(a.pedidos, 'pedido de clases', 'pedidos de clases'), 'Quieren anotarse o probar una clase', 'avisos');
     if (D.deben && D.deben.cantidad) {
       h += fila('⏰', cant(D.deben.cantidad, 'socio debe', 'socios deben') + ' ' + e(D.deben.total), abierto ? 'Tocá para cerrar' : 'Tocá para ver quiénes', 'deben', '', 'deb');
-      if (abierto) h += '<div class="in-deb">' + D.deben.lista.map(function (x) { return '<button type="button" data-in="f' + e(x.nro) + '"><span>' + e(x.nombre) + '<br><small>' + cant(x.cuotas, 'cuota vencida', 'cuotas vencidas') + '</small></span><b>' + e(x.monto) + '</b></button>'; }).join('') + '<button type="button" data-in="deuda" style="color:var(--azul2);font-weight:600">Ver ' + (D.deben.cantidad > D.deben.lista.length ? 'los ' + D.deben.cantidad : 'la lista') + ' en Socios ›</button></div>';
+      if (abierto) h += '<div class="in-deb">' + D.deben.lista.map(function (x) { return '<button type="button" data-in="f' + e(x.nro) + '"><span>' + e(x.nombre) + '<br><small>' + e(x.txt || cant(x.cuotas, 'cuota vencida', 'cuotas vencidas')) + '</small></span><b>' + e(x.monto) + '</b></button>'; }).join('') + '<button type="button" data-in="deuda" style="color:var(--azul2);font-weight:600">Ver ' + (D.deben.cantidad > D.deben.lista.length ? 'los ' + D.deben.cantidad : 'la lista') + ' en Socios ›</button></div>';
     }
     var agenda = (D.cumples || []).map(function (c) {
       var wa = c.dias === 0 ? telWhatsApp(c.telefono) : '';
@@ -70,7 +71,7 @@
         (wa ? '<a class="in-wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('¡Feliz cumple! Un abrazo de todo el Círculo 🎉♟️') + '">Saludar</a>' : '<span class="f">›</span>') + '</div>';
     }).join('') + (D.eventos || []).map(function (x) { return fila('🏆', e(x.titulo), 'El ' + e(x.fecha) + ' · ' + cant(x.anotados, 'anotado', 'anotados'), 'v' + x.id); }).join('');
     p.innerHTML = '<div class="in-t">Para hacer</div>' + (h || '<div class="cj-mov"><span class="mg-ic">👌</span><span class="i"><b>Todo al día</b><span>No hay nada pendiente</span></span></div>') + (agenda ? '<div class="in-t">Se viene</div>' + agenda : '');
-    marcarAvisos(pagos + (a.pedidos || 0), true);
+    marcarAvisos(pagos + (a.pedidos || 0) + (a.inscripciones || 0), true);
   }
   var tabPrev = window.cargarTablero, pedido = 0;
   window.cargarTablero = cargarTablero = function () {
