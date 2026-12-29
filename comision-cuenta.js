@@ -57,14 +57,16 @@
   var prev = window.pintarFicha;
   window.pintarFicha = function (f) {
     var r = prev.apply(this, arguments); $id('fAvisos').innerHTML = $id('fAvisos').innerHTML.replace(/marcá la cuota abajo y registrá el pago/g, 'registrá el pago acá abajo');
-    if (!D || D.nro !== String(f.nro)) { D = null; card.innerHTML = '<div class="cargando">Sumando lo que debe…</div>'; acc.innerHTML = ''; }
-    if (hecha !== String(f.nro)) { hecha = String(f.nro); traer(f.nro); } return r; // la ficha se dibuja dos veces (lo guardado y lo nuevo): la cuenta se pide una sola
+    if (pedida !== String(f.nro)) traer(f.nro); else if (D && !lista) pintar(); else if (D) estado(); return r; // se dibuja dos veces (lo guardado y lo nuevo): la cuenta, una sola
   };
-  var hecha = '', abrirPrev = window.abrirFicha; window.abrirFicha = abrirFicha = function (nro) { hecha = ''; pedido++; if (!D || D.nro !== String(nro)) { D = null; card.innerHTML = '<div class="cargando">Sumando lo que debe…</div>'; acc.innerHTML = ''; } /* nunca queda a la vista la cuenta de otro */ return abrirPrev.apply(this, arguments); };
+  // La cuenta se pide a la vez que la ficha, no después; y nunca queda a la vista la de otro socio
+  var pedida = '', lista = false, abrirPrev = window.abrirFicha;
+  window.abrirFicha = abrirFicha = function (nro) { D = null; acc.innerHTML = ''; card.innerHTML = '<div class="cargando">Sumando lo que debe…</div>'; var r = abrirPrev.apply(this, arguments); traer(nro); return r; };
   function traer(nro) {
-    var n = ++pedido; return api('adminCuenta', token, nro).then(function (d) { if (n !== pedido || !ficha || String(ficha.nro) !== d.nro) return; D = d; M = 0; P = ''; ID = idNuevo(); pintar(); })
+    var n = ++pedido; pedida = String(nro); return api('adminCuenta', token, nro).then(function (d) { if (n !== pedido) return; D = d; lista = false; M = 0; P = ''; ID = idNuevo(); if (ficha && String(ficha.nro) === d.nro) pintar(); })
       .catch(function (x) { if (n === pedido) card.innerHTML = '<div class="error">' + e(msg(x)) + '</div><button type="button" class="btn sec" data-c="re">Probar de nuevo</button>'; });
   }
+  function estado() { var debe = D.debe.reduce(function (t, x) { return t + x.m; }, 0), es = $id('fEstado'); if (ficha.estado === 'Activo' && debe) { es.className = 'estado ' + (ficha.alDia ? 'pend' : 'mal'); es.textContent = 'Debe ' + plata(debe) + (ficha.vencidas ? ' (' + cant(ficha.vencidas, 'cuota vencida', 'cuotas vencidas') + ')' : ''); } }
   function plan() { return D.planes.filter(function (p) { return p.id === P; })[0]; }
   function enPlan(x) { var p = plan(); return !!p && x.p && p.meses.indexOf(x.p) >= 0; }
   function renglon(x, i, cobra) {
@@ -88,7 +90,7 @@
     if (D.cobros.length) h += '<details style="margin-top:12px"><summary style="font-weight:600;cursor:pointer;padding:6px 0">Cobros anteriores</summary>' + D.cobros.map(function (c) { return '<div class="cu-r" style="cursor:default"><span class="cx">' + e(c.f) + ' · ' + e(c.medio) + '<small>' + e(c.que) + '</small><button type="button" class="link" data-ver="' + e(c.id) + '" style="font-size:13px">Ver detalle</button>' + (c.comp ? ' · <button type="button" class="link" data-comp="' + e(c.comp) + '" style="font-size:13px">📎 Comprobante</button>' : '') + '</span><b>' + plata(c.m) + '</b></div>'; }).join('') + '</details>';
     card.innerHTML = h; var a = '', act = ficha.estado === 'Activo';
     if (act && ver('eventos')) a += '<button type="button" data-a="ev"><i>🏆</i>Anotar a un evento</button>'; if (act && ver('clases')) a += '<button type="button" data-a="cl"><i>♟️</i>Anotar a clases</button>'; if (ficha.estado !== 'Baja') a += '<button type="button" data-a="ca"><i>🪪</i>Imprimir carnet</button>';
-    acc.innerHTML = a; sumar(); var es = $id('fEstado'); if (act && debe) { es.className = 'estado ' + (ficha.alDia ? 'pend' : 'mal'); es.textContent = 'Debe ' + plata(debe) + (ficha.vencidas ? ' (' + cant(ficha.vencidas, 'cuota vencida', 'cuotas vencidas') + ')' : ''); }
+    acc.innerHTML = a; sumar(); lista = true; estado();
   }
   function elegido() {
     var l = []; card.querySelectorAll('[data-i]').forEach(function (c) { var x = D.debe[Number(c.dataset.i)], inc = enPlan(x); c.disabled = inc; c.closest('.cu-r').classList.toggle('off', !c.checked || inc); if (c.checked && !inc) l.push(x); });
@@ -108,7 +110,7 @@
   });
   card.addEventListener('click', function (ev) {
     var t = ev.target.closest('button'); if (!t) return; var c = t.dataset.c;
-    if (c === 'mas') { M++; sumar(); } else if (c === 'menos') { M--; sumar(); } else if (c === 'avisos') ir('avisos'); else if (c === 're') traer(ficha.nro); else if (c === 'cobrar') cobrar(t); else if (t.dataset.ver) verCobro(t.dataset.ver); else if (t.dataset.comp) verComprobante(t.dataset.comp, t);
+    if (c === 'mas') { M++; sumar(); } else if (c === 'menos') { M--; sumar(); } else if (c === 'avisos') ir('avisos'); else if (c === 're') traer(pedida); else if (c === 'cobrar') cobrar(t); else if (t.dataset.ver) verCobro(t.dataset.ver); else if (t.dataset.comp) verComprobante(t.dataset.comp, t);
   });
   function tabla(l) { return '<table class="cu-det">' + l.map(function (x) { return '<tr' + (x.x ? ' style="text-decoration:line-through;opacity:.5"' : '') + '><td>' + e(x.t) + '<small>' + e(x.d) + '</small></td><td>' + (typeof x.m === 'number' ? plata(x.m) : e(x.m)) + '</td></tr>'; }).join('') + '</table>'; }
   function cobrar(b) {
@@ -117,7 +119,7 @@
     modal('<h3 style="margin-top:0">¿Registrar este pago?</h3><p><b>' + e(ficha.nombre + ' ' + ficha.apellido) + '</b> · ' + e(med) + '</p><div style="max-height:45vh;overflow:auto">' + tabla(l) + '</div><div class="cu-tot" style="margin-top:0"><span>Total</span><b>' + plata(tot) + '</b></div>', [{ txt: 'Volver', clase: 'sec' }, { txt: 'Sí, cobrar', clase: 'verde', fn: function () {
       ocupado(b, true, 'Registrando…');
       leerComprobante($id('cuAd')).then(function (a) { return api('adminCobrarTodo', token, { id: ID, nro: nro, cuotas: de('cuota'), clases: de('clase'), eventos: de('evento'), meses: M, plan: P, medio: med, fecha: fe, obs: $id('cuOb').value, total: tot, archivo: a }); })
-        .then(function (r) { window.socios = socios = []; D = null; card.innerHTML = '<div class="cargando">Actualizando la cuenta…</div>'; acc.innerHTML = ''; abrirFicha(nro, vistaAnterior); verCobro(r.id, r); })
+        .then(function (r) { window.socios = socios = []; abrirFicha(nro, vistaAnterior); verCobro(r.id, r); })
         .catch(function (x) { ocupado(b, false); sumar(); $id('cuEr').textContent = msg(x); });
     } }]);
   }
